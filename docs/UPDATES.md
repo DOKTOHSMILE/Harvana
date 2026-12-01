@@ -2,6 +2,20 @@
 
 **Standing rule (owner instruction, 1 Oct 2026).** Every change pushed to this repository that an operator has to apply by hand gets a dated entry in this file, in the same commit. That includes a rules publish, a config key, and an app build the phone must install. A code change that cannot go live by itself is unfinished without the entry. The node repository keeps its own steps in `docs/DEPLOYMENT.md`. Do not put those steps here.
 
+## 1 Dec 2026: one main button per screen
+
+- Each screen keeps one filled main button; the others become outlined (`HarvanaButton.Outlined`) or plain text
+  (`HarvanaButton.Text`):
+  - Vault: **Mint**; Lock HARV, Repay, Take HARV back outlined.
+  - Restore wallet: **Scan Harvana Card**; Restore (phrase) outlined; "Enter the backup code" as text.
+  - Staking: **Stake HARV**; Claim outlined; MAX as text.
+  - WalletConnect prompt: **Approve**; Deny outlined. WalletConnect setup: **Connect**; Save outlined.
+  - Group payment: **Pay Now**; Edit Amount outlined. Loan detail: **Repay**; Close as text.
+  - P2P buy/sell offer: **Publish**; Preview outlined. Complete profile: **Create Account**; the ID-type choices outlined.
+  - Crash report: **Share Report**; Save, Copy, Restart outlined.
+- Left as they are on purpose: the guardian dispute card (Release to buyer / Return to seller are equal decisions),
+  and the code-driven toggles on the payment-method form and the group-wallet restore button.
+
 ## 1 Dec 2026: usage counts (where people stop)
 
 - `utils/Funnel`: each step is sent **once per install** to the node's daily counter (`POST /api/v1/funnel

@@ -73,14 +73,13 @@
 						android:textColor="@color/colorTextOnAccent"
 						android:backgroundTint="@color/colorAccent" />
 					<com.google.android.material.button.MaterialButton
+				style="@style/HarvanaButton.Text"
 						android:id="@+id/btn_enter_code_manually"
 						android:layout_width="match_parent"
 						android:layout_height="48dp"
 						android:layout_marginTop="10dp"
 						android:text="Can't scan? Enter the backup code instead"
 						android:textSize="13sp"
-						android:textColor="@color/colorTextOnAccent"
-						android:backgroundTint="@color/colorAccent"
 						android:textAllCaps="false" />
 				</LinearLayout>
 			</com.google.android.material.card.MaterialCardView>
@@ -133,14 +132,13 @@
 							android:hint="Your 12 or 24 words, separated by spaces" />
 					</com.google.android.material.textfield.TextInputLayout>
 					<com.google.android.material.button.MaterialButton
+				style="@style/HarvanaButton.Outlined"
 						android:id="@+id/btn_restore_from_phrase"
 						android:layout_width="match_parent"
 						android:layout_height="52dp"
 						android:layout_marginTop="14dp"
 						android:text="Restore"
-						android:textSize="12sp"
-						android:textColor="@color/colorTextOnAccent"
-						android:backgroundTint="@color/colorAccent" />
+						android:textSize="12sp" />
 				</LinearLayout>
 			</com.google.android.material.card.MaterialCardView>
 		</LinearLayout>

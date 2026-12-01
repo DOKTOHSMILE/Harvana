@@ -96,6 +96,7 @@
 								android:textStyle="bold" />
 						</LinearLayout>
 						<com.google.android.material.button.MaterialButton
+				style="@style/HarvanaButton.Outlined"
 							android:id="@+id/btn_edit_slot_amount"
 							android:layout_width="wrap_content"
 							android:layout_height="wrap_content"
@@ -106,7 +107,6 @@
 							android:textStyle="bold"
 							android:paddingStart="14dp"
 							android:paddingEnd="14dp"
-							android:backgroundTint="@color/colorAccent"
 	android:textAllCaps="false"/>
 					</LinearLayout>
 				</LinearLayout>

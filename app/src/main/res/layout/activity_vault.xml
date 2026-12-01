@@ -248,8 +248,8 @@
 					android:orientation="horizontal">
 
 					<com.google.android.material.button.MaterialButton
+				style="@style/HarvanaButton.Outlined"
 						android:id="@+id/btn_vault_lock"
-						style="@style/HarvanaButton"
 						android:layout_width="0dp"
 						android:layout_height="52dp"
 						android:layout_marginEnd="4dp"
@@ -276,8 +276,8 @@
 					android:orientation="horizontal">
 
 					<com.google.android.material.button.MaterialButton
+				style="@style/HarvanaButton.Outlined"
 						android:id="@+id/btn_vault_repay"
-						style="@style/HarvanaButton"
 						android:layout_width="0dp"
 						android:layout_height="52dp"
 						android:layout_marginEnd="4dp"
@@ -286,8 +286,8 @@
 						app:icon="@drawable/ic_check_circle_line" />
 
 					<com.google.android.material.button.MaterialButton
+				style="@style/HarvanaButton.Outlined"
 						android:id="@+id/btn_vault_withdraw"
-						style="@style/HarvanaButton"
 						android:layout_width="0dp"
 						android:layout_height="52dp"
 						android:layout_marginStart="4dp"

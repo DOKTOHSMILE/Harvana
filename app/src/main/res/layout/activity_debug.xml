@@ -118,15 +118,14 @@
 			android:orientation="horizontal">
 
 			<com.google.android.material.button.MaterialButton
+				style="@style/HarvanaButton.Outlined"
 				android:id="@+id/btn_debug_save_download"
-				style="@style/HarvanaButton"
 				android:layout_width="0dp"
 				android:layout_height="48dp"
 				android:layout_marginEnd="6dp"
 				android:layout_weight="1"
 				android:text="Save to Downloads"
-				android:textColor="#FFFFFFFF"
-				app:backgroundTint="#FF2B6CB0" />
+				android:textColor="#FFFFFFFF" />
 
 			<com.google.android.material.button.MaterialButton
 				android:id="@+id/btn_debug_share"
@@ -148,26 +147,24 @@
 			android:orientation="horizontal">
 
 			<com.google.android.material.button.MaterialButton
+				style="@style/HarvanaButton.Outlined"
 				android:id="@+id/btn_debug_copy"
-				style="@style/HarvanaButton"
 				android:layout_width="0dp"
 				android:layout_height="48dp"
 				android:layout_marginEnd="6dp"
 				android:layout_weight="1"
 				android:text="Copy Log"
-				android:textColor="#FFFFFFFF"
-				app:backgroundTint="#FF1E2D4A" />
+				android:textColor="#FFFFFFFF" />
 
 			<com.google.android.material.button.MaterialButton
+				style="@style/HarvanaButton.Outlined"
 				android:id="@+id/btn_debug_restart"
-				style="@style/HarvanaButton"
 				android:layout_width="0dp"
 				android:layout_height="48dp"
 				android:layout_marginStart="6dp"
 				android:layout_weight="1"
 				android:text="Restart App"
-				android:textColor="#FFFFFFFF"
-				app:backgroundTint="#FF0066FF" />
+				android:textColor="#FFFFFFFF" />
 		</LinearLayout>
 
 		<!-- Raw Stack Trace & Diagnostic Dump -->

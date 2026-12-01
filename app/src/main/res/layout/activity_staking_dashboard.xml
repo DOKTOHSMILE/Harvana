@@ -306,6 +306,7 @@
                                 android:layout_marginEnd="8dp"/>
                             
                             <com.google.android.material.button.MaterialButton
+				style="@style/HarvanaButton.Text"
                                 android:id="@+id/btn_max"
                                 android:layout_width="wrap_content"
                                 android:layout_height="36dp"
@@ -316,12 +317,10 @@
                                 android:paddingHorizontal="14dp"
                                 android:paddingVertical="0dp"
                                 android:text="MAX"
-                                android:textColor="@color/colorTextOnAccent"
                                 android:textStyle="bold"
                                 android:textSize="12sp"
                                 android:textAllCaps="false"
-                                app:cornerRadius="18dp"
-                                app:backgroundTint="@color/colorAccent"/>
+                                app:cornerRadius="18dp"/>
                         </LinearLayout>
 
                         <TextView
@@ -555,6 +554,7 @@
                         </LinearLayout>
 
                         <com.google.android.material.button.MaterialButton
+				style="@style/HarvanaButton.Outlined"
                             android:id="@+id/btn_claim"
                             android:tag="payment_button"
                             android:layout_width="wrap_content"
@@ -567,9 +567,7 @@
                             android:text="Claim"
                             android:textSize="13sp"
                             android:textAllCaps="false"
-                            android:textColor="@color/colorTextOnAccent"
-                            app:cornerRadius="18dp"
-                            app:backgroundTint="@color/colorAccent"/>
+                            app:cornerRadius="18dp"/>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 

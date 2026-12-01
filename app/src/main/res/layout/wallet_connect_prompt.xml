@@ -82,6 +82,7 @@
 				android:textAllCaps="false" />
 		</com.google.android.material.card.MaterialCardView>
 		<com.google.android.material.button.MaterialButton
+				style="@style/HarvanaButton.Outlined"
 			android:id="@+id/btn_deny_connect"
 			android:layout_width="match_parent"
 			android:layout_height="50dp"

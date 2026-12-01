@@ -53,6 +53,7 @@
 			android:paddingEnd="10dp"
 			android:focusable="false" />
 		<com.google.android.material.button.MaterialButton
+				style="@style/HarvanaButton.Text"
 			android:id="@+id/btn_loan_detail_close"
 			android:layout_width="wrap_content"
 			android:layout_height="wrap_content"

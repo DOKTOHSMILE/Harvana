@@ -523,6 +523,7 @@
 							app:cardElevation="0dp"
 							app:strokeWidth="0dp">
 							<com.google.android.material.button.MaterialButton
+				style="@style/HarvanaButton.Outlined"
 								android:id="@+id/btn_id_type_bvn"
 								android:layout_width="match_parent"
 								android:layout_height="46dp"
@@ -530,7 +531,6 @@
 								android:text="BVN"
 								android:textSize="14sp"
 								android:textStyle="bold"
-								android:textColor="@color/colorTextOnAccent"
 	android:textAllCaps="false"/>
 						</com.google.android.material.card.MaterialCardView>
 						<com.google.android.material.card.MaterialCardView
@@ -545,6 +545,7 @@
 							app:strokeColor="@color/colorCardStroke"
 							app:strokeWidth="1dp">
 							<com.google.android.material.button.MaterialButton
+				style="@style/HarvanaButton.Outlined"
 								android:id="@+id/btn_id_type_nin"
 								android:layout_width="match_parent"
 								android:layout_height="46dp"

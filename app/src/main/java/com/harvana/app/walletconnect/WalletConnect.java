@@ -132,11 +132,17 @@ public final class WalletConnect implements WcRelay.Listener {
 
     public boolean connected() { return connected; }
 
+    /** The relay identity seed, kept encrypted by the Android Keystore; an older plain copy is moved over once. */
     private byte[] clientSeed() {
-        String hex = prefs().getString("clientSeed", "");
-        if (hex.length() == 64) return WcCrypto.unhex(hex);
-        byte[] s = WcCrypto.random(32);
-        prefs().edit().putString("clientSeed", WcCrypto.hex(s)).apply();
+        String hex = com.harvana.app.wallet.SecureWalletStorage.loadSecret(app, "wc_client_seed");
+        if (hex != null && hex.length() == 64) return WcCrypto.unhex(hex);
+        String old = prefs().getString("clientSeed", "");
+        byte[] s = old.length() == 64 ? WcCrypto.unhex(old) : WcCrypto.random(32);
+        if (com.harvana.app.wallet.SecureWalletStorage.saveSecret(app, "wc_client_seed", WcCrypto.hex(s))) {
+            prefs().edit().remove("clientSeed").apply();
+        } else if (old.length() != 64) {
+            prefs().edit().putString("clientSeed", WcCrypto.hex(s)).apply();   // no Keystore: keep it working
+        }
         return s;
     }
 

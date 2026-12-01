@@ -146,6 +146,23 @@ public final class SecureWalletStorage {
     }
 
     // ═══════════════════════════════════════════════════════════════════════════
+    //  PUBLIC API — OTHER SECRETS (Keystore-encrypted, same master key)
+    // ═══════════════════════════════════════════════════════════════════════════
+
+    public static boolean saveSecret(Context context, String name, String value) {
+        if (context == null || name == null || value == null) return false;
+        String encrypted = encrypt(value);
+        if (encrypted == null) return false;
+        getPrefs(context).edit().putString("secret_" + name, encrypted).apply();
+        return true;
+    }
+
+    public static String loadSecret(Context context, String name) {
+        if (context == null || name == null) return null;
+        return decrypt(getPrefs(context).getString("secret_" + name, null));
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════════
     //  PUBLIC API — MNEMONIC
     // ═══════════════════════════════════════════════════════════════════════════
 

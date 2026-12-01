@@ -459,6 +459,12 @@ service cloud.firestore {
     // A Harvana moderator account. Create the document in the Firebase console only
     // (this file denies client writes): MODERATORS/{firebaseUid} with active: true and a name.
     // An appeal adds that uid as the third member of the trade chat. Until a document exists, appeals still open and the two traders keep talking.
+    // A staff member's email and other contact details, kept out of the public MODERATORS card (audit F-03). Node only.
+    match /MODERATORS_PRIVATE/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isModerator(request.auth.uid));
+      allow write: if false;
+    }
+
     match /MODERATORS/{uid} {
       allow read: if signedIn();
       allow write: if false;
@@ -631,9 +637,9 @@ service cloud.firestore {
       allow delete: if false;
 
       match /authorizedBuyers/{buyerUid} {
-        allow create: if signedIn()
-          && request.auth.uid == buyerUid
-          && request.resource.data.keys().hasAll(['orderId', 'claimedAtMs']);
+        // Written only by the node, when a signed claim opens a real order on this listing (audit F-01, Dec 2026).
+        // A client-written marker let anyone read any seller's bank details without an order.
+        allow create: if false;
         allow read: if signedIn()
           && (request.auth.uid == buyerUid
               || request.auth.uid == get(/databases/$(database)/documents/P2P_PAYMENT_DETAILS/$(listingId)).data.sellerUid);
@@ -658,7 +664,8 @@ service cloud.firestore {
     }
 
     match /MEMBER_REPORTS/{reportId} {
-      allow read: if signedIn();
+      // The reporter and the moderators only (audit F-02).
+      allow read: if signedIn() && (resource.data.reporterUid == request.auth.uid || isModerator(request.auth.uid));
       allow create: if signedIn()
         && request.resource.data.reporterUid == request.auth.uid
         && request.resource.data.status == 'PENDING';
@@ -666,7 +673,7 @@ service cloud.firestore {
     }
 
     match /REPORTS/{reportId} {
-      allow read: if signedIn();
+      allow read: if signedIn() && (resource.data.reporterUid == request.auth.uid || isModerator(request.auth.uid));
       allow create: if signedIn()
         && request.resource.data.reporterUid == request.auth.uid
         && request.resource.data.status == 'PENDING';

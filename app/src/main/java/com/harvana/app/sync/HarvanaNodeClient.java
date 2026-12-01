@@ -300,6 +300,9 @@ public final class HarvanaNodeClient {
 			body.put("nonce",        nonce);
 			body.put("signature",    signatureB64);
 			body.put("publicKey",    publicKeyB64);
+			// The node lets this account read the seller's payment details once the order opens (audit F-01).
+			com.google.firebase.auth.FirebaseUser me = com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
+			if (me != null) body.put("buyerUid", me.getUid());
 			post("/api/v1/p2p/claim-payment", body.toString(), cb);
 		} catch (Exception e) {
 			String errorMsg = "The app couldn't prepare this request. Try again.";

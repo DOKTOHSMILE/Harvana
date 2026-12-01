@@ -57,8 +57,6 @@ public class LoginActivity extends AppCompatActivity {
 	private LinearLayout linear2;
 	
 	private Intent intent = new Intent();
-	private RequestNetwork reqnet;
-	private RequestNetwork.RequestListener _reqnet_request_listener;
 	private SharedPreferences sp;
 	private Calendar authc = Calendar.getInstance();
 	private FirebaseAuth fbauth;
@@ -96,26 +94,8 @@ public class LoginActivity extends AppCompatActivity {
 		});
 		linear1 = findViewById(R.id.linear1);
 		linear2 = findViewById(R.id.linear2);
-		reqnet = new RequestNetwork(this);
 		sp = getSharedPreferences("authsp", Activity.MODE_PRIVATE);
 		fbauth = FirebaseAuth.getInstance();
-		
-		_reqnet_request_listener = new RequestNetwork.RequestListener() {
-			@Override
-			public void onResponse(String _param1, String _param2, HashMap<String, Object> _param3) {
-				final String _tag = _param1;
-				final String _response = _param2;
-				final HashMap<String, Object> _responseHeaders = _param3;
-				
-			}
-			
-			@Override
-			public void onErrorResponse(String _param1, String _param2) {
-				final String _tag = _param1;
-				final String _message = _param2;
-				
-			}
-		};
 		
 		fbauth_updateEmailListener = _param1 -> {
 			final boolean _success = _param1.isSuccessful();

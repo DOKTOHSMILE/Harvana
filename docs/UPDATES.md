@@ -2,6 +2,15 @@
 
 **Standing rule (owner instruction, 1 Oct 2026).** Every change pushed to this repository that an operator has to apply by hand gets a dated entry in this file, in the same commit. That includes a rules publish, a config key, and an app build the phone must install. A code change that cannot go live by itself is unfinished without the entry. The node repository keeps its own steps in `docs/DEPLOYMENT.md`. Do not put those steps here.
 
+## 1 Dec 2026: audit fixes (playbook W-01, W-03, F-01, F-02, F-03, D-01)
+
+- **W-01:** removed `RequestNetwork` / `RequestNetworkController`, the HTTP client that trusted every TLS certificate. Its last use (an unused listener in `LoginActivity`) is gone too.
+- **W-03:** the WalletConnect relay seed is now encrypted with the Android Keystore (`SecureWalletStorage.saveSecret`/`loadSecret`). An existing plain `clientSeed` is moved over on first use and deleted, so paired dApps stay paired.
+- **F-01:** a P2P claim now sends the buyer's Firebase uid (`buyerUid`). The node writes `P2P_PAYMENT_DETAILS/{listing}/authorizedBuyers/{uid}` after it records the order. The rules no longer let a phone create that document itself.
+- **F-02 / F-03:** in `docs/firestore.rules`, member reports can be read only by their reporter and by moderators. Moderator emails moved to `MODERATORS_PRIVATE/{uid}`, readable only by that moderator and by other moderators.
+- **D-01:** BouncyCastle 1.77 → `bcprov-jdk15to18:1.87`, the same library built for Java 5–8 and with the same packages. The `jdk18on` builds after 1.77 contain Java 21+ classes, which Android's Jetifier rejects.
+- **Order:** deploy the node first, then release this app, then publish the rules. An older app cannot open a seller's payment details once the new rules are live.
+
 ## 1 Dec 2026: one main button per screen
 
 - Each screen keeps one filled main button; the others become outlined (`HarvanaButton.Outlined`) or plain text

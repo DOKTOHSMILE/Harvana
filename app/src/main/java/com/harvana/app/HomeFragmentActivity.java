@@ -402,6 +402,10 @@ public class HomeFragmentActivity extends Fragment {
     private void _openTab(int menuId) {
         if (getActivity() == null)
             return;
+        if ((menuId == R.id.menu_discover || menuId == R.id.menu_learn) && getActivity() instanceof MainActivity) {
+            ((MainActivity) getActivity()).openSection(menuId == R.id.menu_discover ? "discover" : "learn");
+            return;
+        }
         BottomNavigationView nav = getActivity().findViewById(R.id.bottomnavigation1);
         if (nav != null)
             nav.setSelectedItemId(menuId);
@@ -1087,11 +1091,7 @@ public class HomeFragmentActivity extends Fragment {
             bell.setOnClickListener(
                     v -> startActivity(new Intent(getContext(), NotificationsActivity.class)));
         _bindBell(root);
-        if (more != null)
-            more.setOnClickListener(v -> {
-                if (getActivity() instanceof MainActivity)
-                    ((MainActivity) getActivity()).showRightDropdownMenu(v);
-            });
+        if (more != null) more.setVisibility(View.GONE);       // its rows live in the Me tab
         if (avatar != null)
             avatar.setOnClickListener(v -> {
                 com.google.firebase.auth.FirebaseUser me = FirebaseAuth.getInstance()

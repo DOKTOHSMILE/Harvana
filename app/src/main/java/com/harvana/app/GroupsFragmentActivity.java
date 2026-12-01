@@ -420,6 +420,10 @@ public class GroupsFragmentActivity extends Fragment {
 		fauth = FirebaseAuth.getInstance();
 		
 		cardview1.setOnClickListener(_v -> com.harvana.app.group.CreateGroupSheet.show(getContext()));
+		View find = _view.findViewById(R.id.card_find_groups);
+		if (find != null) find.setOnClickListener(_v -> {
+			if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).openSection("discover");
+		});
 		
 		// Search opens the same full-screen sheet as Discover; the box on this screen only shows what was typed.
 		if (et_search_groups != null) {

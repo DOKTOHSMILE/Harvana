@@ -318,6 +318,9 @@ public final class AmountPreview {
 
     private String feeText(Quote q) {
         String f = q.fee.signum() == 0 ? "0" : q.fee.stripTrailingZeros().toPlainString();
+        // Simple mode: the fee in the person's money only ("₦5.09"); Pro keeps the coin figure too.
+        if (com.harvana.app.utils.UiMode.isSimple(c) && q.sameCoin && moneyPerUnit > 0)
+            return FxRates.format(FxRates.symbol(c), q.fee.doubleValue() * moneyPerUnit);
         String money = q.sameCoin && moneyPerUnit > 0 ? "  (≈ " + FxRates.format(FxRates.symbol(c), q.fee.doubleValue() * moneyPerUnit) + ")" : "";
         return f + " " + q.symbol + money;
     }

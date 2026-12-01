@@ -143,21 +143,14 @@ public class MainActivity extends AppCompatActivity {
 					return true;
 					
 					
-				} else if (_itemId == R.id.menu_discover) {
-					
-					showFragment(_discover);
-					return true;
-					
-					
-				} else if (_itemId == R.id.menu_learn) {
-					
-					showFragment(_learn);
-					return true;
-					
-					
 				} else if (_itemId == R.id.menu_asset) {
 					
 					showFragment(_asset);
+					return true;
+					
+				} else if (_itemId == R.id.menu_me) {
+					
+					showFragment(_me);
 					return true;
 					
 				}
@@ -243,9 +236,7 @@ public class MainActivity extends AppCompatActivity {
 		notifMenuItem = menu2;
 		_updateNotifBadge();
 
-		MenuItem menu3 = menu.add(Menu.NONE, 2, Menu.NONE, "More");
-		menu3.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
-		menu3.setActionView(_toolbarIcon(R.drawable.icon_more_vert_round, v -> showRightDropdownMenu(v)));
+		// The side menu's rows live in the Me tab now (four-tab layout, Dec 2026).
 		return super.onCreateOptionsMenu(menu);
 	}
 
@@ -319,7 +310,33 @@ public class MainActivity extends AppCompatActivity {
 	
 	@Override
 	public void onBackPressed() {
-		
+		// Find groups and Learn open on top of a tab; Back returns to that tab.
+		if (_activeFragment != null && (_activeFragment == _discover || _activeFragment == _learn)) {
+			showFragment(_sectionReturn != null ? _sectionReturn : _home);
+		}
+	}
+
+	/** The fragment a section (Find groups, Learn) was opened from. */
+	private Fragment _sectionReturn;
+
+	/** Opens "discover" (Find groups) or "learn" over the current tab; the tab bar keeps its selection. */
+	public void openSection(String key) {
+		Fragment target = "discover".equals(key) ? _discover : "learn".equals(key) ? _learn : null;
+		if (target == null || bottomnavigation1 == null) return;
+		if (_activeFragment != _discover && _activeFragment != _learn) _sectionReturn = _activeFragment;
+		showFragment(target);
+	}
+
+	/** Me → Log out. */
+	public void confirmLogOut() {
+		new com.harvana.app.ui.SheetDialog.Builder(this).setTitle("Log out?")
+			.setPositiveButton("Log out", (x, y) -> {
+				com.harvana.app.auth.LogoutManager.logout(getApplicationContext());
+				intent_page_opener.setClass(getApplicationContext(), SplashScreenActivity.class);
+				startActivity(intent_page_opener);
+				finish();
+			})
+			.setNegativeButton("Cancel", null).show();
 	}
 	
 	
@@ -424,6 +441,7 @@ public class MainActivity extends AppCompatActivity {
 	private Fragment _discover = new DiscoverFragmentActivity();
 	private Fragment _learn = new LearnFragmentActivity();
 	private Fragment _asset = new AssetFragmentActivity();
+	private Fragment _me = new MeFragment();
 	private Fragment _activeFragment = _home;
 	private static final int RC_SCAN_TO_SEND = 4105;
 	
@@ -564,26 +582,34 @@ public class MainActivity extends AppCompatActivity {
 			androidx.fragment.app.Fragment existingHome = getSupportFragmentManager().findFragmentByTag("home");
 			if (existingHome == null) {
 				setupFragments();
-				Integer initialMenuId = _menuIdForFragmentExtra(getIntent().getStringExtra("open_fragment"));
+				String section = getIntent().getStringExtra("open_fragment");
+				Integer initialMenuId = _menuIdForFragmentExtra(section);
 				bottomnavigation1.setSelectedItemId(initialMenuId != null ? initialMenuId : R.id.menu_home);
+				if ("discover".equals(section) || "learn".equals(section)) openSection(section);
 			} else {
 				_home = existingHome;
 				_groups = getSupportFragmentManager().findFragmentByTag("groups");
 				_discover = getSupportFragmentManager().findFragmentByTag("discover");
 				_learn = getSupportFragmentManager().findFragmentByTag("learn");
 				_asset = getSupportFragmentManager().findFragmentByTag("asset");
+				Fragment me = getSupportFragmentManager().findFragmentByTag("me");
+				if (me != null) _me = me;
+				else getSupportFragmentManager().beginTransaction().add(R.id.linear2, _me, "me").hide(_me).commitNow();
 				
-				Integer resumedMenuId = _menuIdForFragmentExtra(getIntent().getStringExtra("open_fragment"));
-				if (resumedMenuId != null) {
+				String resumedSection = getIntent().getStringExtra("open_fragment");
+				Integer resumedMenuId = _menuIdForFragmentExtra(resumedSection);
+				if ("discover".equals(resumedSection) || "learn".equals(resumedSection)) {
+					getIntent().removeExtra("open_fragment");
+					openSection(resumedSection);
+				} else if (resumedMenuId != null) {
 					getIntent().removeExtra("open_fragment");
 					bottomnavigation1.setSelectedItemId(resumedMenuId);
 				} else {
 					int restoredTabId = bottomnavigation1.getSelectedItemId();
 					if (restoredTabId == R.id.menu_home) _activeFragment = _home;
 					else if (restoredTabId == R.id.menu_groups) _activeFragment = _groups;
-					else if (restoredTabId == R.id.menu_discover) _activeFragment = _discover;
-					else if (restoredTabId == R.id.menu_learn) _activeFragment = _learn;
 					else if (restoredTabId == R.id.menu_asset) _activeFragment = _asset;
+					else if (restoredTabId == R.id.menu_me) _activeFragment = _me;
 				}
 			}
 			_applyHomeChrome();
@@ -622,9 +648,8 @@ public class MainActivity extends AppCompatActivity {
 		switch (value) {
 			case "home": return R.id.menu_home;
 			case "groups": return R.id.menu_groups;
-			case "discover": return R.id.menu_discover;
-			case "learn": return R.id.menu_learn;
 			case "asset": return R.id.menu_asset;
+			case "me": return R.id.menu_me;
 			default: return null;
 		}
 	}
@@ -641,8 +666,10 @@ public class MainActivity extends AppCompatActivity {
 		// nothing ever looked at. bottomnavigation1 is guaranteed non-null
 		// here since onNewIntent() can't fire before onCreate() has run.
 		if (intent != null && intent.hasExtra("open_fragment")) {
-			Integer menuId = _menuIdForFragmentExtra(intent.getStringExtra("open_fragment"));
-			if (menuId != null && bottomnavigation1 != null) {
+			String section = intent.getStringExtra("open_fragment");
+			Integer menuId = _menuIdForFragmentExtra(section);
+			if ("discover".equals(section) || "learn".equals(section)) openSection(section);
+			else if (menuId != null && bottomnavigation1 != null) {
 				bottomnavigation1.setSelectedItemId(menuId);
 			}
 			intent.removeExtra("open_fragment");
@@ -652,6 +679,7 @@ public class MainActivity extends AppCompatActivity {
 	// 1. Call this method ONCE in your onCreate (before setting up the BottomNavigation)
 	private void setupFragments() {
 		getSupportFragmentManager().beginTransaction()
+		.add(R.id.linear2, _me, "me").hide(_me)
 		.add(R.id.linear2, _asset, "asset").hide(_asset)
 		.add(R.id.linear2, _learn, "learn").hide(_learn)
 		.add(R.id.linear2, _discover, "discover").hide(_discover)
@@ -673,6 +701,7 @@ public class MainActivity extends AppCompatActivity {
 		if (_discover.isAdded()) ft.hide(_discover);
 		if (_learn.isAdded()) ft.hide(_learn);
 		if (_asset.isAdded()) ft.hide(_asset);
+		if (_me.isAdded()) ft.hide(_me);
 		
 		// Show the newly requested fragment
 		if (fragment.isAdded()) {

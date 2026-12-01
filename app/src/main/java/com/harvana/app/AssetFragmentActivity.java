@@ -224,10 +224,8 @@ public class AssetFragmentActivity extends Fragment {
 			if (getContext() != null) startActivity(new Intent(getContext(), com.harvana.app.swap.SwapActivity.class));
 		});
 
-		View discover = _view.findViewById(R.id.card_discover);
-		if (discover != null) discover.setOnClickListener(_v -> {
-			if (getContext() != null) startActivity(new Intent(getContext(), com.harvana.app.web3.DiscoverActivity.class));
-		});
+		View more = _view.findViewById(R.id.card_discover);
+		if (more != null) more.setOnClickListener(_v -> _showMore());
 		
 		fbauth_updateEmailListener = _param1 -> {
 			final boolean _success = _param1.isSuccessful();
@@ -426,6 +424,34 @@ public class AssetFragmentActivity extends Fragment {
 		
 		
 	}
+	/** Wallet → More: P2P, Learn, and in Pro mode Web3 and the explorer. */
+	private void _showMore() {
+		if (getContext() == null) return;
+		com.harvana.app.ui.AppSheet sheet = new com.harvana.app.ui.AppSheet(getContext());
+		View root = getLayoutInflater().inflate(R.layout.sheet_wallet_more, null);
+		android.widget.LinearLayout rows = root.findViewById(R.id.more_rows);
+		_moreRow(rows, sheet, R.drawable.ic_app_swap, "P2P", () -> startActivity(new Intent(getContext(), P2pMarketplaceActivity.class)));
+		_moreRow(rows, sheet, R.drawable.icon_school_outline, "Learn", () -> {
+			if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).openSection("learn");
+		});
+		if (com.harvana.app.utils.UiMode.isPro(getContext())) {
+			_moreRow(rows, sheet, R.drawable.ic_web3, "Web3", () -> startActivity(new Intent(getContext(), com.harvana.app.web3.DiscoverActivity.class)));
+			_moreRow(rows, sheet, R.drawable.ic_app_explorer, "Explorer", () -> startActivity(new Intent(getContext(), ExplorerActivity.class)
+					.putExtra(com.harvana.app.wallet.CoinCatalog.EXTRA, "HARV")
+					.putExtra("walletAddress", com.harvana.app.wallet.WalletManager.getActiveWalletAddress(getContext()))));
+		}
+		sheet.setContentView(root);
+		sheet.show();
+	}
+
+	private void _moreRow(android.widget.LinearLayout host, com.harvana.app.ui.AppSheet sheet, int icon, String title, Runnable action) {
+		View r = getLayoutInflater().inflate(R.layout.item_menu_row, host, false);
+		((android.widget.ImageView) r.findViewById(R.id.iv_menu_icon)).setImageResource(icon);
+		((TextView) r.findViewById(R.id.tv_menu_title)).setText(title);
+		r.setOnClickListener(v -> { sheet.dismiss(); action.run(); });
+		host.addView(r);
+	}
+
 	public void _MORE() {
 	}
 	private String wallet_address = "";

@@ -2,6 +2,20 @@
 
 **Standing rule (owner instruction, 1 Oct 2026).** Every change pushed to this repository that an operator has to apply by hand gets a dated entry in this file, in the same commit. That includes a rules publish, a config key, and an app build the phone must install. A code change that cannot go live by itself is unfinished without the entry. The node repository keeps its own steps in `docs/DEPLOYMENT.md`. Do not put those steps here.
 
+## 1 Dec 2026: simpler app, phase 1: four tabs and Simple / Pro
+
+- **Four tabs: Home, Groups, Wallet, Me** (`res/menu/bottom_nav_menu.xml`). Discover and Learn are no longer tabs:
+  - **Groups → Find** opens group discovery (was the Discover tab).
+  - **Wallet → More** (the tile that was Web3) opens a sheet: P2P, Learn, and in Pro mode Web3 and Explorer
+    (`res/layout/sheet_wallet_more.xml`). The P2P tile moved into it, so Wallet shows Send, Receive, Swap, More.
+  - Back from Find or Learn returns to the tab it was opened from (`MainActivity.openSection`). Links that open
+    `open_fragment=discover|learn` still work.
+- **Me tab** (`MeFragment`, `res/layout/me_fragment.xml`): photo, name, `.harv` name (or @username); Search, Trust
+  score, My .harv name, Friends, Invitations, My contact card; Pro mode switch, Settings, Help & support, About,
+  Share Harvana; Log out. The three-dot side menu on the top bar and on Home is gone: its rows are here.
+- **Simple / Pro** (`utils/UiMode`): Simple is the default. Simple shows the tFare in your money only (₦5.09);
+  Pro also shows the coin figure, and adds Web3 and Explorer to Wallet → More. Switch in Me → Pro mode.
+
 ## 1 Dec 2026: the .harv name stands in for the wallet address
 
 - New `names/NameBook`: a wallet's `.harv` name is shown wherever its HV0x address used to be. Known names show at

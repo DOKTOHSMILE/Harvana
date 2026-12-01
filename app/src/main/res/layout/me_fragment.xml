@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Me tab: who I am, then my things. Rows are filled by me/MeFragment from item_menu_row. -->
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:app="http://schemas.android.com/apk/res-auto"
+	android:layout_width="match_parent"
+	android:layout_height="match_parent"
+	android:background="@color/colorBackground"
+	android:fillViewport="true">
+	<LinearLayout
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:orientation="vertical"
+		android:paddingBottom="24dp">
+		<LinearLayout
+			android:id="@+id/me_header"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:background="?attr/selectableItemBackground"
+			android:gravity="center_vertical"
+			android:orientation="horizontal"
+			android:padding="20dp">
+			<com.harvana.app.ui.AvatarView
+				android:id="@+id/me_avatar"
+				android:layout_width="40dp"
+				android:layout_height="40dp" />
+			<LinearLayout
+				android:layout_width="0dp"
+				android:layout_height="wrap_content"
+				android:layout_marginStart="16dp"
+				android:layout_weight="1"
+				android:orientation="vertical">
+				<TextView
+					android:id="@+id/me_name"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:ellipsize="end"
+					android:maxLines="1"
+					android:textColor="@color/colorTextPrimary"
+					android:textSize="20sp"
+					android:textStyle="bold" />
+				<TextView
+					android:id="@+id/me_handle"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:layout_marginTop="2dp"
+					android:ellipsize="end"
+					android:maxLines="1"
+					android:textColor="@color/colorTextSecondary"
+					android:textSize="14sp" />
+			</LinearLayout>
+			<ImageView
+				android:layout_width="18dp"
+				android:layout_height="18dp"
+				android:importantForAccessibility="no"
+				android:src="@drawable/icon_keyboard_arrow_right_round"
+				app:tint="@color/colorTextTertiary" />
+		</LinearLayout>
+		<com.google.android.material.card.MaterialCardView
+			style="@style/Harvana.Card"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:layout_marginStart="16dp"
+			android:layout_marginEnd="16dp">
+			<LinearLayout
+				android:id="@+id/me_rows_account"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:orientation="vertical" />
+		</com.google.android.material.card.MaterialCardView>
+		<com.google.android.material.card.MaterialCardView
+			style="@style/Harvana.Card"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:layout_marginStart="16dp"
+			android:layout_marginTop="12dp"
+			android:layout_marginEnd="16dp">
+			<LinearLayout
+				android:id="@+id/me_rows_app"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:orientation="vertical" />
+		</com.google.android.material.card.MaterialCardView>
+		<com.google.android.material.card.MaterialCardView
+			style="@style/Harvana.Card"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:layout_marginStart="16dp"
+			android:layout_marginTop="12dp"
+			android:layout_marginEnd="16dp">
+			<LinearLayout
+				android:id="@+id/me_rows_out"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:orientation="vertical" />
+		</com.google.android.material.card.MaterialCardView>
+	</LinearLayout>
+</androidx.core.widget.NestedScrollView>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Wallet → More: everything that is not Send, Receive or Swap. Rows from item_menu_row. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+	android:layout_width="match_parent"
+	android:layout_height="wrap_content"
+	android:orientation="vertical"
+	android:paddingTop="8dp"
+	android:paddingBottom="16dp">
+	<TextView
+		android:layout_width="wrap_content"
+		android:layout_height="wrap_content"
+		android:paddingStart="20dp"
+		android:paddingTop="8dp"
+		android:paddingBottom="8dp"
+		android:text="More"
+		android:textColor="@color/colorTextPrimary"
+		android:textSize="18sp"
+		android:textStyle="bold" />
+	<LinearLayout
+		android:id="@+id/more_rows"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:orientation="vertical" />
+</LinearLayout>

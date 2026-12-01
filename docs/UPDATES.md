@@ -2,6 +2,15 @@
 
 **Standing rule (owner instruction, 1 Oct 2026).** Every change pushed to this repository that an operator has to apply by hand gets a dated entry in this file, in the same commit. That includes a rules publish, a config key, and an app build the phone must install. A code change that cannot go live by itself is unfinished without the entry. The node repository keeps its own steps in `docs/DEPLOYMENT.md`. Do not put those steps here.
 
+## 1 Dec 2026: simpler app, phase 4: three lines, then Details
+
+- Every figures table (`utils/InfoTable`) in Simple mode shows its first three rows; the rest sit under a **Details**
+  row (`res/layout/item_info_details.xml`, 50dp) that opens and closes them (Details / Less). Pro shows every row.
+- Always shown in full, in Simple mode too (`InfoTable.full()`): what a person signs or commits to: WalletConnect and
+  Web3 signing prompts, the Create group summary and costs, stable-coin send-out rules.
+- With phases 1–3 this completes the simplification plan: four tabs, Simple / Pro, a Home that opens on To do, plain
+  group names, a one-time Start sheet, and short screens.
+
 ## 1 Dec 2026: simpler app, phase 3: plain group names, guided first run
 
 - **Group types have plain names on every screen** (`GroupKinds.label`): Rotating circle (Ajo), Savings box, Goal,

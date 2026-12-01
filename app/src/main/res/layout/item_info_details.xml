@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Simple mode: the row that opens the rest of a table (utils/InfoTable). 50dp. -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+	android:id="@+id/info_details"
+	android:layout_width="match_parent"
+	android:layout_height="wrap_content"
+	android:background="?attr/selectableItemBackground"
+	android:drawableEnd="@drawable/icon_keyboard_arrow_right_round"
+	android:drawableTint="@color/colorAccentStrong"
+	android:gravity="center_vertical"
+	android:minHeight="50dp"
+	android:text="Details"
+	android:textColor="@color/colorAccentStrong"
+	android:textSize="14sp"
+	android:textStyle="bold" />

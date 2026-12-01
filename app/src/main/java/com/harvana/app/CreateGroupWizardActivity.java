@@ -456,7 +456,7 @@ public class CreateGroupWizardActivity extends AppCompatActivity implements com.
     private void refreshRotating(LinearLayout out) {
         out.removeAllViews();
         long c = raw(contribution);
-        com.harvana.app.utils.InfoTable t = new com.harvana.app.utils.InfoTable(this);
+        com.harvana.app.utils.InfoTable t = new com.harvana.app.utils.InfoTable(this).full();
         long pot = c * (members - 1);
         t.row(com.harvana.app.group.CoinLogo.of(this, coin), "Pot each round", c <= 0 ? "—" : money(pot));
         t.row(R.drawable.icon_lock_round_line, "Bond each member locks", c <= 0 ? "—" : money(pot));
@@ -511,7 +511,7 @@ public class CreateGroupWizardActivity extends AppCompatActivity implements com.
     /** How money leaves for the chosen purpose (a table row), and who receives it (hidden for an emergency fund). */
     private void paintGoalRule(LinearLayout rule) {
         rule.removeAllViews();
-        com.harvana.app.utils.InfoTable t = new com.harvana.app.utils.InfoTable(this);
+        com.harvana.app.utils.InfoTable t = new com.harvana.app.utils.InfoTable(this).full();
         t.row(R.drawable.ic_check_circle_line, "How money leaves", RULE_NAMES[purpose]);
         t.row(R.drawable.ic_groups_line, "Vote before paying", purpose == 0 ? "No" : "Yes");
         ((LinearLayout.LayoutParams) rule.getLayoutParams()).topMargin = dp(10);
@@ -547,7 +547,7 @@ public class CreateGroupWizardActivity extends AppCompatActivity implements com.
     /** The group, its terms and what it costs, as tables (create_review). */
     private void review() {
         LinearLayout box = page.findViewById(R.id.create_review);
-        com.harvana.app.utils.InfoTable g = new com.harvana.app.utils.InfoTable(this);
+        com.harvana.app.utils.InfoTable g = new com.harvana.app.utils.InfoTable(this).full();
         g.section("The group");
         g.row(R.drawable.ic_groups_line, "Name", name.trim().isEmpty() ? "—" : name.trim());
         g.row(R.drawable.ic_visibility_line, "Who can find it", visibility);
@@ -555,7 +555,7 @@ public class CreateGroupWizardActivity extends AppCompatActivity implements com.
         if (invite.count() > 0) g.row(R.drawable.ic_person_line, "Invitations", String.valueOf(invite.count()));
         box.addView(g.view());
 
-        com.harvana.app.utils.InfoTable t = new com.harvana.app.utils.InfoTable(this);
+        com.harvana.app.utils.InfoTable t = new com.harvana.app.utils.InfoTable(this).full();
         t.section("The terms");
         for (String[] row : termRows()) {
             if ("Coin".equals(row[0])) t.row(com.harvana.app.group.CoinLogo.of(this, coin), row[0], row[1]);
@@ -566,7 +566,7 @@ public class CreateGroupWizardActivity extends AppCompatActivity implements com.
         lp.topMargin = dp(12);
         box.addView(tv, lp);
 
-        com.harvana.app.utils.InfoTable cost = new com.harvana.app.utils.InfoTable(this);
+        com.harvana.app.utils.InfoTable cost = new com.harvana.app.utils.InfoTable(this).full();
         cost.section("What it costs you");
         cost.row(R.drawable.ic_harv_coin, "tFare", CircleUi.harv(FEE_RAW));
         cost.row(R.drawable.icon_lock_round_line, "Locked now", "Nothing");

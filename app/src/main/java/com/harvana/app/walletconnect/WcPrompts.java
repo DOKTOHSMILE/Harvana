@@ -87,7 +87,7 @@ final class WcPrompts {
             return;
         }
         JSONObject md = p.metadata();
-        InfoTable t = new InfoTable(a);
+        InfoTable t = new InfoTable(a).full();
         t.row("dApp", md.optString("name", "dApp"));
         t.row("Site", md.optString("url", ""));
         t.row("Networks", android.text.TextUtils.join(", ", networks));

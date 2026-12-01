@@ -1017,7 +1017,7 @@ public class DappBrowserActivity extends AppCompatActivity {
     /** The connect sheet: the site sees {@code addr} only after Connect. */
     private void connect(String origin, int id, String addr, String network, Runnable granted) {
         String host = Uri.parse(origin).getHost();
-        com.harvana.app.utils.InfoTable t = new com.harvana.app.utils.InfoTable(this);
+        com.harvana.app.utils.InfoTable t = new com.harvana.app.utils.InfoTable(this).full();
         t.row("Site", origin).row("Account", shortAddr(addr)).row("Network", network);
         final boolean[] done = {false};
         com.harvana.app.ui.SheetDialog d = new com.harvana.app.ui.SheetDialog.Builder(this)

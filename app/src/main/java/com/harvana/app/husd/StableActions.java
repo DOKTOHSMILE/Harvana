@@ -120,7 +120,7 @@ public final class StableActions {
         at.setTextIsSelectable(true);
         at.setPadding(0, dp(10), 0, dp(10));
         root.addView(at);
-        InfoTable t = new InfoTable(a);
+        InfoTable t = new InfoTable(a).full();
         t.row("Send only", reserve + " on " + HusdActivity.chainName(chain), UiColors.warning())
                 .row("You get", sym)
                 .row("tFare", HusdClient.format(bridgeFee(chain)) + " " + sym)

@@ -501,6 +501,11 @@ public class HistoryFragmentActivity extends Fragment {
 				tv_wallet_activity_empty.setText("No wallet activity yet.");
 				com.harvana.app.utils.EmptyState.illustrate(tv_wallet_activity_empty, com.harvana.app.R.drawable.illus_empty_activity);
 			}
+			// Nothing yet: the next step is to receive. A search or filter with no match needs no button.
+			boolean none = displayTransactions.isEmpty() && allTransactions.isEmpty();
+			com.harvana.app.utils.EmptyState.action(tv_wallet_activity_empty, none ? "Receive" : null, () -> {
+				if (getContext() != null) startActivity(new android.content.Intent(getContext(), ReceiveActivity.class));
+			});
 		}
 	}
 	

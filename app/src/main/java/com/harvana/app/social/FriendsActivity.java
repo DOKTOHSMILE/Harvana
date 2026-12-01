@@ -216,6 +216,8 @@ public class FriendsActivity extends AppCompatActivity {
         t.setPadding(SocialUi.dp(this, 2), SocialUi.dp(this, 16), 0, SocialUi.dp(this, 8));
         com.harvana.app.utils.EmptyState.illustrate(t, illustration);
         listBox.addView(t);
+        if (illustration == R.drawable.illus_empty_groups)                 // no friends yet: find them in the contacts
+            com.harvana.app.utils.EmptyState.action(t, "Find contacts", () -> startActivity(new Intent(this, FindContactsActivity.class)));
     }
 
     private boolean matches(Person p) {

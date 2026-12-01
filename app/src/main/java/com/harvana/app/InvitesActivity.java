@@ -46,7 +46,15 @@ public class InvitesActivity extends AppCompatActivity {
 
     private void show(List<Map<String, Object>> invites) {
         list.removeAllViews();
-        if (invites.isEmpty()) { com.harvana.app.utils.EmptyState.illustrate(emptyLine("No pending invitations."), com.harvana.app.R.drawable.illus_empty_notifications); return; }
+        if (invites.isEmpty()) {
+            TextView none = com.harvana.app.utils.EmptyState.illustrate(emptyLine("No pending invitations."), com.harvana.app.R.drawable.illus_empty_notifications);
+            com.harvana.app.utils.EmptyState.action(none, "Find groups", () -> {
+                startActivity(new android.content.Intent(this, MainActivity.class).putExtra("open_fragment", "discover")
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP | android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP));
+                finish();
+            });
+            return;
+        }
         for (Map<String, Object> inv : invites) list.addView(card(inv));
     }
 

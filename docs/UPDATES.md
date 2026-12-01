@@ -2,6 +2,16 @@
 
 **Standing rule (owner instruction, 1 Oct 2026).** Every change pushed to this repository that an operator has to apply by hand gets a dated entry in this file, in the same commit. That includes a rules publish, a config key, and an app build the phone must install. A code change that cannot go live by itself is unfinished without the entry. The node repository keeps its own steps in `docs/DEPLOYMENT.md`. Do not put those steps here.
 
+## 1 Dec 2026: usage counts (where people stop)
+
+- `utils/Funnel`: each step is sent **once per install** to the node's daily counter (`POST /api/v1/funnel
+  {"step": …}`), the step's name only: no account, wallet, amount or device. Steps: APP_OPEN, SIGNED_IN, WALLET_READY
+  (Main), FIRST_RECEIVE (incoming transfer), FIRST_SEND, GROUP_JOINED, FIRST_SAVING (from the success sheet's kind,
+  never its figures), GROUP_CREATED (Create group), PRO_MODE (Me → Pro mode on).
+- **Me → Usage counts** switch (on by default) stops sending.
+- Staff see the totals in Harvana Management 0.9.0 → Overview → Funnel. Needs the node build of 1 Dec (see the node's
+  `docs/DEPLOYMENT.md`); with an older node the counts are refused and nothing is kept on the phone but the retry.
+
 ## 1 Dec 2026: empty screens offer the next step
 
 - `EmptyState.action(line, label, run)`: one button under an empty line, following the line's visibility.

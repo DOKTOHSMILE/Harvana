@@ -58,6 +58,13 @@ public class MeFragment extends Fragment {
         sw.setChecked(UiMode.isPro(requireContext()));
         sw.setOnCheckedChangeListener((b, on) -> UiMode.setPro(requireContext(), on));
         pro.setOnClickListener(x -> sw.toggle());
+        View usage = row(app, R.drawable.ic_pie_chart, "Usage counts", null);
+        SwitchMaterial usw = usage.findViewById(R.id.sw_menu);
+        usw.setVisibility(View.VISIBLE);
+        usage.findViewById(R.id.iv_menu_chevron).setVisibility(View.GONE);
+        usw.setChecked(com.harvana.app.utils.Funnel.isOn(requireContext()));
+        usw.setOnCheckedChangeListener((b, on) -> com.harvana.app.utils.Funnel.setOn(requireContext(), on));
+        usage.setOnClickListener(x -> usw.toggle());
         row(app, R.drawable.icon_settings_outline, "Settings", () -> open(SettingsActivity.class));
         row(app, R.drawable.ic_help, "Help & support", () -> open(HelpSupportActivity.class));
         row(app, R.drawable.icon_info_round, "About", () -> open(AboutActivity.class));

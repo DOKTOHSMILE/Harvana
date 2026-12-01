@@ -234,6 +234,14 @@ public final class PaymentSuccessSheet {
 
     /** Shows the sheet on this activity. Must be called on the main thread. */
     public static PaymentSuccessSheet show(Activity a, Info info) {
+        if (info != null) {                                   // the usage counts: the step only, never the payment
+            String t = info.title == null ? "" : info.title;
+            String step = info.beneficiaryFamily != null ? com.harvana.app.utils.Funnel.FIRST_SEND
+                    : t.startsWith("Joined") ? com.harvana.app.utils.Funnel.GROUP_JOINED
+                    : t.startsWith("Contribution") || t.startsWith("Savings") || t.startsWith("Deposit") ? com.harvana.app.utils.Funnel.FIRST_SAVING
+                    : null;
+            if (step != null) com.harvana.app.utils.Funnel.step(a, step);
+        }
         PaymentSuccessSheet s = new PaymentSuccessSheet(a, info);
         s.dialog.show();
         return s;

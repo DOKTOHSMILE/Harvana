@@ -25,5 +25,6 @@ public final class UiMode {
     public static void setPro(Context c, boolean on) {
         pro = on;
         if (c != null) c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("pro", on).apply();
+        if (on) Funnel.step(c, Funnel.PRO_MODE);
     }
 }

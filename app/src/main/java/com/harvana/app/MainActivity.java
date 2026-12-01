@@ -93,6 +93,9 @@ public class MainActivity extends AppCompatActivity {
 		FirebaseApp.initializeApp(this);
 		initializeLogic();
 		if (_savedInstanceState == null) _walletOnboarding();
+		com.harvana.app.utils.Funnel.step(this, com.harvana.app.utils.Funnel.APP_OPEN);
+		if (com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser() != null)
+			com.harvana.app.utils.Funnel.step(this, com.harvana.app.utils.Funnel.SIGNED_IN);
 	}
 
 	/** Right after a sign-in or a new account (logout clears every pref and wallet): create or restore a wallet first. */
@@ -423,6 +426,8 @@ public class MainActivity extends AppCompatActivity {
 		super.onResume();
 		_applyHomeChrome();
 		_firstRun();
+		String fw = com.harvana.app.wallet.WalletManager.getActiveWalletAddress(this);
+		if (fw != null && !fw.isEmpty()) com.harvana.app.utils.Funnel.step(this, com.harvana.app.utils.Funnel.WALLET_READY);
 		if (toolbarLogo != null) loadUserProfile(toolbarLogo, toolbarLogoPx);       // a photo changed in Edit profile shows on return
 		com.harvana.app.utils.PresenceHeartbeat.start(getApplicationContext());
 		com.harvana.app.group.GroupSaver.retryAll(getApplicationContext(), null);
@@ -783,6 +788,7 @@ public class MainActivity extends AppCompatActivity {
 		@Override
 		public void onReceive(Context context, Intent intent) {
 			if (intent != null && "com.harvana.app.ACTION_WALLET_RECEIVED".equals(intent.getAction())) {
+				com.harvana.app.utils.Funnel.step(context, com.harvana.app.utils.Funnel.FIRST_RECEIVE);
 				double amount = intent.getDoubleExtra("EXTRA_AMOUNT", intent.getDoubleExtra("amount", 0.0));
 				String sender = intent.getStringExtra("EXTRA_SENDER");
 				if (sender == null) sender = intent.getStringExtra("sender");

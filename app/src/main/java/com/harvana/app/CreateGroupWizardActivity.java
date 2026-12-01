@@ -741,6 +741,7 @@ public class CreateGroupWizardActivity extends AppCompatActivity implements com.
             }
             if (onNode) GroupSaver.unqueue(getApplicationContext(), id);
             PeoplePicker.sendAll(this, id, g, invite, "", (sent, failed) -> { });
+            com.harvana.app.utils.Funnel.step(this, com.harvana.app.utils.Funnel.GROUP_CREATED);
             android.content.Intent open = new android.content.Intent(getApplicationContext(), GroupDetailsActivity.class);
             open.putExtra("groupId", id);
             startActivity(open);

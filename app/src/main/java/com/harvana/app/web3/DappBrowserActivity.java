@@ -1408,7 +1408,7 @@ public class DappBrowserActivity extends AppCompatActivity {
         return new BigDecimal(wei).movePointLeft(18).stripTrailingZeros().toPlainString();
     }
 
-    private static String shortAddr(String a) { return a == null || a.length() < 14 ? String.valueOf(a) : a.substring(0, 8) + "…" + a.substring(a.length() - 6); }
+    private static String shortAddr(String a) { if (com.harvana.app.names.NameBook.isAddress(a)) return com.harvana.app.names.NameBook.shortLabel(a); return a == null || a.length() < 14 ? String.valueOf(a) : a.substring(0, 8) + "…" + a.substring(a.length() - 6); }
 
     private View padded(View v) {
         LinearLayout box = new LinearLayout(this);

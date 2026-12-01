@@ -243,7 +243,7 @@ public final class GroupContract {
         return s;
     }
 
-    private static String shortAddr(String a) { return a.length() > 14 ? a.substring(0, 8) + "\u2026" + a.substring(a.length() - 4) : a; }
+    private static String shortAddr(String a) { if (com.harvana.app.names.NameBook.isAddress(a)) return com.harvana.app.names.NameBook.shortLabel(a); return a.length() > 14 ? a.substring(0, 8) + "\u2026" + a.substring(a.length() - 4) : a; }
 
     private static Section exampleSection(boolean rotating, boolean fixed, boolean accum, double amount, long slots,
                                           String freq, String ticker, Map<String, Object> g) {

@@ -58,7 +58,7 @@ final class SwapText {
         return 0;
     }
 
-    static String shortAddr(String a) {
+    static String shortAddr(String a) { if (com.harvana.app.names.NameBook.isAddress(a)) return com.harvana.app.names.NameBook.shortLabel(a);
         return a == null || a.length() < 14 ? String.valueOf(a) : a.substring(0, 8) + "…" + a.substring(a.length() - 4);
     }
 

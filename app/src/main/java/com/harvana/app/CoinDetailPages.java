@@ -682,7 +682,7 @@ public final class CoinDetailPages {
             return (TextView) row.getChildAt(1);
         }
 
-        private static String shortAddr(String a) {
+        private static String shortAddr(String a) { if (com.harvana.app.names.NameBook.isAddress(a)) return com.harvana.app.names.NameBook.shortLabel(a);
             if (a == null || "null".equals(a) || a.length() < 14) return a == null || "null".equals(a) ? "" : a;
             return a.substring(0, 6) + "…" + a.substring(a.length() - 4);
         }

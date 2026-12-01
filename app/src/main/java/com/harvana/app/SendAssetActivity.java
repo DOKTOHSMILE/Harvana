@@ -171,7 +171,7 @@ public class SendAssetActivity extends AppCompatActivity {
 			}
 		});
 		String prefillTo = getIntent().getStringExtra("toAddress");
-		if (prefillTo != null && !prefillTo.trim().isEmpty() && etRecipient != null) etRecipient.setText(prefillTo.trim());
+		if (prefillTo != null && !prefillTo.trim().isEmpty() && etRecipient != null) _fillRecipient(prefillTo.trim());
 		btnPaste = findViewById(R.id.btnPaste);
 		View btnContacts = findViewById(R.id.btnContacts);
 		if (btnContacts != null) btnContacts.setOnClickListener(v -> _showWalletContacts());
@@ -356,7 +356,7 @@ public class SendAssetActivity extends AppCompatActivity {
 				@Override public String assetKey() { HashMap<String, Object> a = sel(); return a == null ? "HARV" : String.valueOf(a.get("assetKey")); }
 				@Override public String symbol() { HashMap<String, Object> a = sel(); return a == null ? "HARV" : String.valueOf(a.get("symbol")); }
 				@Override public String from() { HashMap<String, Object> a = sel(); return a != null && a.get("address") instanceof String ? String.valueOf(a.get("address")) : myAddress; }
-				@Override public String to() { return etRecipient == null ? "" : com.harvana.app.AddressUtil.canonical(etRecipient.getText().toString()); }
+				@Override public String to() { return etRecipient == null ? "" : _recipient(); }
 			});
 		}
 		if (isGroupSend) {
@@ -498,7 +498,7 @@ public class SendAssetActivity extends AppCompatActivity {
 				if (amountPreview != null && !amountPreview.normalise()) return;   // typed in money: turn it into the coin amount first
 				// A .harv name: look up the wallet it stands for, put that address in the field, then send as usual.
 				String typedTo = etRecipient != null && etRecipient.getText() != null ? com.harvana.app.AddressUtil.canonical(etRecipient.getText().toString()) : "";
-				if (typedTo.toLowerCase(java.util.Locale.US).endsWith(".harv")) {
+				if (typedTo.toLowerCase(java.util.Locale.US).endsWith(".harv") && !typedTo.equalsIgnoreCase(resolvedName)) {
 					_resolveRecipientName(typedTo, true, view);
 					return;
 				}
@@ -531,7 +531,7 @@ public class SendAssetActivity extends AppCompatActivity {
 				}
 				String contract = String.valueOf(selectedAsset.get("contractAddress"));
 				
-				String recipient = etRecipient != null ? com.harvana.app.AddressUtil.canonical(etRecipient.getText().toString()) : "";
+				String recipient = etRecipient != null ? _recipient() : "";
 				if (recipient.isEmpty()) {
 					SketchwareUtil.showMessage(getApplicationContext(), "Please enter a recipient address.");
 					return;
@@ -657,7 +657,7 @@ public class SendAssetActivity extends AppCompatActivity {
 	
 	private void _sendChain(View sendButton, HashMap<String, Object> asset, String assetKey) {
 		com.harvana.app.wallet.CoinCatalog.Coin coin = com.harvana.app.wallet.CoinCatalog.get(assetKey);
-		String recipient = etRecipient != null ? com.harvana.app.AddressUtil.canonical(etRecipient.getText().toString()) : "";
+		String recipient = etRecipient != null ? _recipient() : "";
 		if (recipient.isEmpty()) { SketchwareUtil.showMessage(getApplicationContext(), "Please enter a recipient address."); return; }
 		String amountText = etAmount != null ? etAmount.getText().toString().trim() : "";
 		if (amountText.isEmpty()) { SketchwareUtil.showMessage(getApplicationContext(), "Please enter an amount."); return; }
@@ -696,7 +696,7 @@ public class SendAssetActivity extends AppCompatActivity {
 	}
 
 	private void _sendPi(View sendButton, HashMap<String, Object> asset) {
-		String recipient = etRecipient != null ? com.harvana.app.AddressUtil.canonical(etRecipient.getText().toString()) : "";
+		String recipient = etRecipient != null ? _recipient() : "";
 		if (!com.harvana.app.wallet.PiKeys.isValidAddress(recipient)) {
 			SketchwareUtil.showMessage(getApplicationContext(), "Enter a Pi address. It starts with G and is 56 characters.");
 			return;
@@ -821,6 +821,24 @@ public class SendAssetActivity extends AppCompatActivity {
 	private final android.os.Handler nameHandler = new android.os.Handler(android.os.Looper.getMainLooper());
 	/** The wallet a typed .harv name stood for, after it was put in the field (so the label under it stays). */
 	private String resolvedNameAddress = "";
+	private String resolvedName = "";
+
+	/** Puts a recipient in the field: a wallet with a .harv name shows the name, its address kept underneath. */
+	private void _fillRecipient(String value) {
+		if (etRecipient == null) return;
+		String v = value == null ? "" : value.trim();
+		String shown = com.harvana.app.names.NameBook.name(v);
+		if (shown != null) { resolvedName = shown; resolvedNameAddress = com.harvana.app.AddressUtil.canonical(v); v = shown; }
+		etRecipient.setText(v);
+		etRecipient.setSelection(v.length());
+	}
+
+	/** The address to send to: the wallet behind the .harv name in the field, or the typed address in the ledger form. */
+	private String _recipient() {
+		String t = etRecipient == null || etRecipient.getText() == null ? "" : com.harvana.app.AddressUtil.canonical(etRecipient.getText().toString());
+		if (!t.isEmpty() && t.equalsIgnoreCase(resolvedName) && !resolvedNameAddress.isEmpty()) return resolvedNameAddress;
+		return t;
+	}
 
 	/** Looks up a typed name. {@code thenSend}: put the address in the field and press Send again. */
 	private void _resolveRecipientName(String name, boolean thenSend, View sendButton) {
@@ -830,10 +848,13 @@ public class SendAssetActivity extends AppCompatActivity {
 					String owner = j.optString("owner", "");
 					if (owner.isEmpty() || isFinishing()) return;
 					_showRecipientName(j.optString("name", name) + " → " + owner);
+					resolvedNameAddress = owner;
+					resolvedName = name;
 					if (!thenSend || etRecipient == null) return;
 					resolvedNameAddress = owner;
-					etRecipient.setText(owner);
-					if (sendButton != null) sendButton.performClick();
+					resolvedName = name;
+					com.harvana.app.names.NameBook.remember(owner, j.optString("name", name));
+					if (sendButton != null) sendButton.performClick();   // the name stays in the field; the address goes underneath
 				});
 			}
 			@Override public void onError(String e) {
@@ -1000,7 +1021,7 @@ public class SendAssetActivity extends AppCompatActivity {
 	/** Sends a stable coin from the same Send screen. The node takes HARV gas if the wallet has it, otherwise the coin's own tFare. Nothing is free. */
 	private void _sendStable(View sendButton, HashMap<String, Object> asset, String code) {
 		String sym = com.harvana.app.husd.Stable.symbol(code);
-		String recipient = etRecipient != null ? com.harvana.app.AddressUtil.canonical(etRecipient.getText().toString()) : "";
+		String recipient = etRecipient != null ? _recipient() : "";
 		if (!recipient.matches("^HV0x[0-9a-fA-F]{40}$")) {
 			SketchwareUtil.showMessage(getApplicationContext(), sym + " goes to a Harvana address (HV0x…).");
 			return;
@@ -1165,7 +1186,7 @@ public class SendAssetActivity extends AppCompatActivity {
 		((TextView) row.findViewById(R.id.contact_tag)).setText(tag);
 		row.setOnClickListener(v -> {
 			sheet.dismiss();
-			if (etRecipient != null) { etRecipient.setText(address); etRecipient.setSelection(address.length()); }
+			_fillRecipient(address);
 		});
 		row.setOnLongClickListener(v -> {
 			if (removable) {
@@ -1223,7 +1244,9 @@ public class SendAssetActivity extends AppCompatActivity {
 			com.harvana.app.ui.SendReviewSheet.avatar(chip.findViewById(R.id.recent_avatar), to);
 			String savedName = com.harvana.app.tx.AddressBook.nameOf(this, to);
 			((TextView) chip.findViewById(R.id.recent_address)).setText(savedName != null ? savedName : com.harvana.app.ui.SendReviewSheet.shortAddress(to));
-			chip.setOnClickListener(v -> { if (etRecipient != null) { etRecipient.setText(to); etRecipient.setSelection(to.length()); } });
+			chip.setOnClickListener(v -> {
+				_fillRecipient(to);
+			});
 			box.addView(chip);
 		}
 		scroll.setVisibility(recents.isEmpty() ? View.GONE : View.VISIBLE);
@@ -1270,7 +1293,7 @@ public class SendAssetActivity extends AppCompatActivity {
 
 	private void _applyScanned(String raw) {
 		com.harvana.app.scan.WalletQr.Hit hit = com.harvana.app.scan.WalletQr.parse(raw);
-		if (etRecipient != null) etRecipient.setText(hit == null ? (raw == null ? "" : raw.trim()) : hit.address);
+		_fillRecipient(hit == null ? (raw == null ? "" : raw.trim()) : hit.address);
 		if (hit != null && hit.amount != null && !hit.amount.isEmpty() && etAmount != null) etAmount.setText(hit.amount);
 		if (hit != null && hit.memo != null && !hit.memo.isEmpty() && etMemo != null) etMemo.setText(hit.memo);
 		// Keep the chosen coin when the address already fits it: a Harvana address fits HARV and every stable coin,

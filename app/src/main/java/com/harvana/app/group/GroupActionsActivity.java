@@ -855,7 +855,7 @@ public class GroupActionsActivity extends AppCompatActivity {
     private static String titleFor(String f) {
         return "CIRCLE".equals(f) ? "Rotating group" : "ACCUM".equals(f) ? "Savings group" : "FIXED".equals(f) ? "Goal group" : "Group";
     }
-    private static String shortAddr(String a) { return a.length() > 14 ? a.substring(0, 8) + "…" + a.substring(a.length() - 4) : a; }
+    private static String shortAddr(String a) { if (com.harvana.app.names.NameBook.isAddress(a)) return com.harvana.app.names.NameBook.shortLabel(a); return a.length() > 14 ? a.substring(0, 8) + "…" + a.substring(a.length() - 4) : a; }
     private static String orEmpty(String s) { return s == null ? "" : s; }
     private static String str(Map<String, Object> m, String k) { Object o = m == null ? null : m.get(k); return o == null ? "" : String.valueOf(o); }
     private static long num(Map<String, Object> m, String k) { Object o = m == null ? null : m.get(k); return o instanceof Number ? ((Number) o).longValue() : 0L; }

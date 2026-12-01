@@ -627,7 +627,7 @@ public class GroupDetailsLogic {
         return d;
     }
 
-    private static String shortAddr(String a) {
+    private static String shortAddr(String a) { if (com.harvana.app.names.NameBook.isAddress(a)) return com.harvana.app.names.NameBook.shortLabel(a);
         if (a == null || a.length() < 12) return a != null ? a : "";
         return a.substring(0, 8) + "…" + a.substring(a.length() - 4);
     }

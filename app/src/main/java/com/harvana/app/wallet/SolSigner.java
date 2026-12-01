@@ -264,5 +264,5 @@ public final class SolSigner {
         return shortAddr(program);
     }
 
-    private static String shortAddr(String a) { return a == null || a.length() < 12 ? String.valueOf(a) : a.substring(0, 4) + "…" + a.substring(a.length() - 4); }
+    private static String shortAddr(String a) { if (com.harvana.app.names.NameBook.isAddress(a)) return com.harvana.app.names.NameBook.shortLabel(a); return a == null || a.length() < 12 ? String.valueOf(a) : a.substring(0, 4) + "…" + a.substring(a.length() - 4); }
 }

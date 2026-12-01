@@ -199,7 +199,7 @@ public class P2pMyTradesActivity extends AppCompatActivity {
 		tvEmpty.setText(text);
 	}
 
-	private static String shortAddr(String a) {
+	private static String shortAddr(String a) { if (com.harvana.app.names.NameBook.isAddress(a)) return com.harvana.app.names.NameBook.shortLabel(a);
 		return a == null || a.length() < 14 ? (a == null ? "" : a) : a.substring(0, 8) + "\u2026" + a.substring(a.length() - 4);
 	}
 

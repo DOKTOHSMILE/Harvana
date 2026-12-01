@@ -42,7 +42,7 @@ public class AddressUtil {
      * Truncates a long wallet address for cleaner UI display.
      * Example: "HV0x1234567890abcdef1234567890abcdef123456" -> "HV0x1234...3456"
      */
-    public static String truncateAddress(String address) {
+    public static String truncateAddress(String address) { if (com.harvana.app.names.NameBook.isAddress(address)) return com.harvana.app.names.NameBook.shortLabel(address);
         if (address == null || address.trim().isEmpty()) {
             return "";
         }

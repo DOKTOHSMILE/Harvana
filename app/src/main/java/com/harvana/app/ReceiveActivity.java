@@ -119,9 +119,8 @@ public class ReceiveActivity extends AppCompatActivity {
 		validAddress = com.harvana.app.tx.NodeSendValidator.isValidAddress(activeAddress);
 		
 		if (tvDepositAddress != null) {
-			tvDepositAddress.setText(validAddress
-			? activeAddress
-			: "Create or load a wallet to receive assets");
+			if (validAddress) com.harvana.app.names.NameBook.show(tvDepositAddress, activeAddress, true);
+			else tvDepositAddress.setText("Create or load a wallet to receive assets");
 		}
 		
 		_loadQrCode();
@@ -134,9 +133,10 @@ public class ReceiveActivity extends AppCompatActivity {
 			}
 			ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
 			if (clipboard != null) {
-				ClipData clip = ClipData.newPlainText("Wallet address", activeAddress);
+				String name = com.harvana.app.names.NameBook.name(activeAddress);   // a .harv name is what people share
+				ClipData clip = ClipData.newPlainText("Wallet", name != null ? name : activeAddress);
 				clipboard.setPrimaryClip(clip);
-				SketchwareUtil.showMessage(this, "Address copied!");
+				SketchwareUtil.showMessage(this, name != null ? name + " copied" : "Address copied!");
 			}
 		};
 		if (ivCopyAddress != null) ivCopyAddress.setOnClickListener(copyListener);
@@ -352,7 +352,10 @@ public class ReceiveActivity extends AppCompatActivity {
 		qrIcon = coin.icon;
 		activeAddress = addr;
 		validAddress = addr.length() >= 20;
-		if (tvDepositAddress != null) tvDepositAddress.setText(addr);
+		if (tvDepositAddress != null) {
+			if (coin.nativeHarv || com.harvana.app.husd.Stable.isStable(coin.key)) com.harvana.app.names.NameBook.show(tvDepositAddress, addr, true);
+			else tvDepositAddress.setText(addr);
+		}
 		if (btnShare != null) { btnShare.setEnabled(true); btnShare.setAlpha(1f); }
 		if (!same) {
 			qrPayload = "";

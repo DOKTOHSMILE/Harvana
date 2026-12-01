@@ -136,7 +136,7 @@ public class MembersFragmentLogic {
             if (v instanceof Number) return ((Number) v).doubleValue();
             try { return Double.parseDouble(String.valueOf(v)); } catch (Exception e) { return d; }
         }
-        static String shorten(String a) {
+        static String shorten(String a) { if (com.harvana.app.names.NameBook.isAddress(a)) return com.harvana.app.names.NameBook.shortLabel(a);
             if (a == null || a.length() < 12) return a != null ? a : "—";
             return a.substring(0, 10) + "…" + a.substring(a.length() - 4);
         }

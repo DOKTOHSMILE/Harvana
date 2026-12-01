@@ -44,7 +44,7 @@ public class ExplorerActivity extends AppCompatActivity {
             ((TextView) findViewById(R.id.tv_explorer_coin)).setText(coin.name);
             if (!address.isEmpty()) {
                 TextView addr = findViewById(R.id.tv_explorer_address);
-                addr.setText(address);
+                com.harvana.app.names.NameBook.show(addr, address, true);
                 addr.setVisibility(android.view.View.VISIBLE);
             }
             return;

@@ -170,7 +170,7 @@ public final class SendReviewSheet {
         v.setBackground(Identicon.of(address));
     }
 
-    public static String shortAddress(String v) {
+    public static String shortAddress(String v) { if (com.harvana.app.names.NameBook.isAddress(v)) return com.harvana.app.names.NameBook.shortLabel(v);
         if (v == null) return "";
         boolean addr = v.matches("^(HV0x|AJ0x|0x)[0-9a-fA-F]{20,}$") || (v.length() > 30 && !v.contains(" "));
         return addr && v.length() > 16 ? v.substring(0, 6) + "…" + v.substring(v.length() - 6) : v;

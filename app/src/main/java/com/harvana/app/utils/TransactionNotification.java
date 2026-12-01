@@ -123,7 +123,7 @@ public class TransactionNotification {
 		}
 	}
 	
-	private static String shortAddr(String addr) {
+	private static String shortAddr(String addr) { if (com.harvana.app.names.NameBook.isAddress(addr)) return com.harvana.app.names.NameBook.shortLabel(addr);
 		if (addr == null || addr.isEmpty()) return "unknown";
 		if (addr.length() <= 12) return addr;
 		return addr.substring(0, 8) + "…" + addr.substring(addr.length() - 4);

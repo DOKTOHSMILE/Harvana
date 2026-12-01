@@ -335,7 +335,7 @@ public class LoanRequestActivity extends AppCompatActivity {
 
     private static String str(String s) { return s == null ? "" : s.trim(); }
 
-    private static String shortAddr(String a) {
+    private static String shortAddr(String a) { if (com.harvana.app.names.NameBook.isAddress(a)) return com.harvana.app.names.NameBook.shortLabel(a);
         if (a == null || a.length() < 12) return a == null || a.isEmpty() ? "No wallet linked" : a;
         return a.substring(0, 6) + "…" + a.substring(a.length() - 4);
     }

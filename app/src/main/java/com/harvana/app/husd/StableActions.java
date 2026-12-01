@@ -240,7 +240,7 @@ public final class StableActions {
         return false;
     }
 
-    private static String shortAddr(String s) { return s.length() > 14 ? s.substring(0, 8) + "…" + s.substring(s.length() - 4) : s; }
+    private static String shortAddr(String s) { if (com.harvana.app.names.NameBook.isAddress(s)) return com.harvana.app.names.NameBook.shortLabel(s); return s.length() > 14 ? s.substring(0, 8) + "…" + s.substring(s.length() - 4) : s; }
 
     private EditText field(LinearLayout box, String hint, int type) {
         EditText e = new EditText(a);

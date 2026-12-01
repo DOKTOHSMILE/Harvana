@@ -318,7 +318,7 @@ public final class PaymentSuccessSheet {
         return com.harvana.app.web3.Web3Home.EXPLORER_URL + "#/tx/" + hash;
     }
 
-    private static String shorten(String v) {
+    private static String shorten(String v) { if (com.harvana.app.names.NameBook.isAddress(v)) return com.harvana.app.names.NameBook.shortLabel(v);
         return v.length() > 24 && v.startsWith("HV") ? v.substring(0, 10) + "…" + v.substring(v.length() - 6) : v;
     }
 

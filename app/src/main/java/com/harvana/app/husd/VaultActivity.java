@@ -269,7 +269,7 @@ public class VaultActivity extends AppCompatActivity {
         return String.format(java.util.Locale.US, "%,d.%02d", kobo / 100, kobo % 100);
     }
 
-    private static String shortAddr(String a) { return a.length() > 14 ? a.substring(0, 8) + "…" + a.substring(a.length() - 4) : a; }
+    private static String shortAddr(String a) { if (com.harvana.app.names.NameBook.isAddress(a)) return com.harvana.app.names.NameBook.shortLabel(a); return a.length() > 14 ? a.substring(0, 8) + "…" + a.substring(a.length() - 4) : a; }
 
 
 

@@ -121,7 +121,7 @@ public final class LockSigner {
         if (addr != null && !addr.isEmpty()) checkPending(addr, err -> { });
     }
 
-    private static String shortAddr(String a) { return a == null || a.length() < 16 ? String.valueOf(a) : a.substring(0, 10) + "…" + a.substring(a.length() - 6); }
+    private static String shortAddr(String a) { if (com.harvana.app.names.NameBook.isAddress(a)) return com.harvana.app.names.NameBook.shortLabel(a); return a == null || a.length() < 16 ? String.valueOf(a) : a.substring(0, 10) + "…" + a.substring(a.length() - 6); }
 
     private static void signNow(JSONArray templates, Done done) {
         retriedNonce = false;

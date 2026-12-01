@@ -2,6 +2,21 @@
 
 **Standing rule (owner instruction, 1 Oct 2026).** Every change pushed to this repository that an operator has to apply by hand gets a dated entry in this file, in the same commit. That includes a rules publish, a config key, and an app build the phone must install. A code change that cannot go live by itself is unfinished without the entry. The node repository keeps its own steps in `docs/DEPLOYMENT.md`. Do not put those steps here.
 
+## 1 Dec 2026: the .harv name stands in for the wallet address
+
+- New `names/NameBook`: a wallet's `.harv` name is shown wherever its HV0x address used to be. Known names show at
+  once (kept on the phone for 6 hours); unknown ones are looked up in one batch at the node
+  (`POST /api/v1/names/reverse`, up to 200) and the screen is repainted when the name arrives. No name: the short
+  address, as before. The address stays underneath: it is what the app signs and sends to.
+- Every shortened address in the app goes through it (history, notifications, send review, success sheet, group
+  members, loans, payouts, contract, P2P trades, vaults, swap, dApp and WalletConnect prompts).
+- **Send:** typing, pasting, scanning, picking a contact or a recent recipient keeps `name.harv` in the box; the wallet
+  behind it is resolved and used for the transfer. Before, the box was overwritten with the HV0x address.
+- **Receive:** shows your name; Copy copies the name. The QR code still carries the address inside, so every older
+  app keeps scanning it; nobody has to read it.
+- Coin page, group wallet line and the explorer screen show the name.
+- Logout clears the names kept on the phone.
+
 ## 20 Oct 2026: wallet addresses in any letter case
 
 - A Harvana address typed, pasted or scanned as `hv0x…`, `HV0X…` or with upper-case hex is accepted and turned into

@@ -676,7 +676,7 @@ public class GroupOverviewFragmentActivity extends Fragment {
 		
 		// Group wallet
 		if (tv_group_wallet_address != null) {
-			tv_group_wallet_address.setText(groupWallet);
+			com.harvana.app.names.NameBook.show(tv_group_wallet_address, groupWallet, true);
 		}
 		if (card_group_wallet != null) {
 			card_group_wallet.setVisibility(View.VISIBLE);

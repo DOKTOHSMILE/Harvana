@@ -407,7 +407,7 @@ final class WcPrompts {
 
     private static String ether(BigInteger wei) { return new BigDecimal(wei).movePointLeft(18).stripTrailingZeros().toPlainString(); }
 
-    static String shortAddr(String s) { return s == null || s.length() < 14 ? String.valueOf(s) : s.substring(0, 8) + "…" + s.substring(s.length() - 6); }
+    static String shortAddr(String s) { if (com.harvana.app.names.NameBook.isAddress(s)) return com.harvana.app.names.NameBook.shortLabel(s); return s == null || s.length() < 14 ? String.valueOf(s) : s.substring(0, 8) + "…" + s.substring(s.length() - 6); }
 
     private static boolean printable(byte[] b) {
         for (byte x : b) { int c = x & 0xff; if (c < 0x09 || (c > 0x0d && c < 0x20)) return false; }

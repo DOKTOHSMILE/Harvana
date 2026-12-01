@@ -279,7 +279,7 @@ public class CoinDetailActivity extends AppCompatActivity {
 			return;
 		}
 		if (walletAddress != null && !walletAddress.trim().isEmpty()) {
-			tv_wallet_address.setText(walletAddress);
+			com.harvana.app.names.NameBook.show(tv_wallet_address, walletAddress, true);
 			_getBallance(walletAddress, tv_coin_balance);
 		} else {
 			tv_wallet_address.setText("No Wallet Address Found");

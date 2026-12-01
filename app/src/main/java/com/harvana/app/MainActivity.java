@@ -106,6 +106,38 @@ public class MainActivity extends AppCompatActivity {
 		startActivity(new Intent(this, WalletListActivity.class));
 	}
 	
+	/**
+	 * Once, the first time a wallet is on the phone after onboarding: Start saving, Join a circle or Send money.
+	 * Each opens its own screen with the usual defaults.
+	 */
+	private void _firstRun() {
+		if (com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser() == null) return;
+		android.content.SharedPreferences sp = getSharedPreferences("onboarding", MODE_PRIVATE);
+		if (!sp.getBoolean("wallet_prompted", false) || sp.getBoolean("first_run_shown", false)) return;
+		String addr = com.harvana.app.wallet.WalletManager.getActiveWalletAddress(this);
+		if (addr == null || addr.isEmpty()) return;
+		sp.edit().putBoolean("first_run_shown", true).apply();
+		com.harvana.app.ui.AppSheet sheet = new com.harvana.app.ui.AppSheet(this);
+		View root = getLayoutInflater().inflate(R.layout.sheet_first_run, null);
+		LinearLayout rows = root.findViewById(R.id.first_run_rows);
+		_firstRunRow(rows, sheet, R.drawable.ic_type_savings, "Start saving", () -> com.harvana.app.group.CreateGroupSheet.show(this));
+		_firstRunRow(rows, sheet, R.drawable.ic_type_circle, "Join a circle", () -> {
+			bottomnavigation1.setSelectedItemId(R.id.menu_groups);
+			openSection("discover");
+		});
+		_firstRunRow(rows, sheet, R.drawable.ic_action_send, "Send money", () -> startActivity(new Intent(this, SendAssetActivity.class)));
+		sheet.setContentView(root);
+		sheet.show();
+	}
+
+	private void _firstRunRow(LinearLayout host, com.harvana.app.ui.AppSheet sheet, int icon, String title, Runnable action) {
+		View r = getLayoutInflater().inflate(R.layout.item_menu_row, host, false);
+		((ImageView) r.findViewById(R.id.iv_menu_icon)).setImageResource(icon);
+		((TextView) r.findViewById(R.id.tv_menu_title)).setText(title);
+		r.setOnClickListener(v -> { sheet.dismiss(); action.run(); });
+		host.addView(r);
+	}
+
 	private void initialize(Bundle _savedInstanceState) {
 		_app_bar = findViewById(R.id._app_bar);
 		_coordinator = findViewById(R.id._coordinator);
@@ -390,6 +422,7 @@ public class MainActivity extends AppCompatActivity {
 	public void onResume() {
 		super.onResume();
 		_applyHomeChrome();
+		_firstRun();
 		if (toolbarLogo != null) loadUserProfile(toolbarLogo, toolbarLogoPx);       // a photo changed in Edit profile shows on return
 		com.harvana.app.utils.PresenceHeartbeat.start(getApplicationContext());
 		com.harvana.app.group.GroupSaver.retryAll(getApplicationContext(), null);

@@ -525,7 +525,7 @@ public class DiscoverFragmentActivity extends Fragment {
 				tv_state.setText(!city.isEmpty() ? city + ", " + state : (state.isEmpty() ? "—" : state));
 			}
 			if (tv_frequency != null) tv_frequency.setText(_safeString(group, "frequency", "—"));
-			if (tv_groupType != null) tv_groupType.setText(_safeString(group, "groupType", "—"));
+			if (tv_groupType != null) tv_groupType.setText(com.harvana.app.group.GroupKinds.label(_safeString(group, "groupType", "—")));
 			if (tv_members != null) {
 				tv_members.setText(String.valueOf((long) _safeDouble(group, "membersCount")));
 			}

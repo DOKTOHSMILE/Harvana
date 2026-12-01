@@ -53,7 +53,7 @@ public final class GroupCard {
 
         String state = str(group, "state", "");
         TextView kind = view.findViewById(R.id.type_freq_textview3);
-        if (kind != null) kind.setText((state.isEmpty() ? "" : state + " · ") + str(group, "groupType", "—") + " · " + str(group, "frequency", "—"));
+        if (kind != null) kind.setText((state.isEmpty() ? "" : state + " · ") + GroupKinds.label(str(group, "groupType", "—")) + " · " + str(group, "frequency", "—"));
 
         long round = (long) num(group, "currentRound");
         long slots = (long) num(group, "totalSlots");

@@ -87,7 +87,7 @@
 						android:layout_width="match_parent"
 						android:layout_height="wrap_content"
 						android:layout_marginTop="2dp"
-						android:text="Rotating Pool · Monthly"
+						android:text="Rotating circle (Ajo) · Monthly"
 						android:textSize="12sp"
 						android:textColor="@color/colorTextTertiary"
 						android:maxLines="1"

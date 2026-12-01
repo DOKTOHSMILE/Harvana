@@ -95,7 +95,7 @@
 									android:id="@+id/tvHeroTypeName"
 									android:layout_width="wrap_content"
 									android:layout_height="wrap_content"
-									android:text="Rotating Pool"
+									android:text="Rotating circle (Ajo)"
 									android:textSize="18sp"
 									android:textStyle="bold" />
 							</LinearLayout>
@@ -483,7 +483,7 @@
 										android:id="@+id/tvTypeSettingsTitle"
 										android:layout_width="wrap_content"
 										android:layout_height="wrap_content"
-										android:text="Rotating Pool"
+										android:text="Rotating circle (Ajo)"
 										android:textStyle="bold"
 										android:textSize="15sp" />
 									<TextView
@@ -651,7 +651,7 @@
 							android:layout_width="wrap_content"
 							android:layout_height="wrap_content"
 							android:layout_margin="16dp"
-							android:text="Fixed Savings"
+							android:text="Goal"
 							android:textStyle="bold"
 							android:textColor="@color/colorTextPrimary"
 							android:textSize="15sp" />

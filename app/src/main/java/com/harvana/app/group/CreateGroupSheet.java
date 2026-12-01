@@ -38,34 +38,28 @@ public final class CreateGroupSheet {
         root.setPadding((int) (20 * d), (int) (18 * d), (int) (20 * d), (int) (24 * d));
 
         root.addView(text(ctx, "Create a group", 20, R.color.colorTextPrimary, true));
-        TextView sub = text(ctx, "What will this group be for?", 13.5f, R.color.colorTextSecondary, false);
-        sub.setPadding(0, (int) (2 * d), 0, (int) (6 * d));
-        root.addView(sub);
 
-        root.addView(option(ctx, R.drawable.ic_type_circle, "Rotating group",
-                "Everyone pays the same amount each round. Each round one member takes the whole pot, until everyone has had a turn. Best for getting a large sum at once.",
-                "3–12 members  ·  Runs on the network  ·  Bond-backed", v -> {
+        root.addView(option(ctx, R.drawable.ic_type_circle, "Rotating circle (Ajo)",
+                "Take turns collecting the pot",
+                "3–12 members", v -> {
                     dialog.dismiss();
                     open(ctx, CreateRotatingGroupActivity.class);
                 }));
 
-        root.addView(option(ctx, R.drawable.ic_type_savings, "Accumulative savings",
-                "Each member saves at their own pace in a personal savings line and earns interest set by the group. Best for building savings over time.",
-                "Flexible or locked  ·  Daily saving  ·  Interest", v -> {
+        root.addView(option(ctx, R.drawable.ic_type_savings, "Savings box",
+                "Save at your own pace",
+                "Flexible or locked  ·  Interest", v -> {
                     dialog.dismiss();
                     open(ctx, CreateAccumulativeGroupActivity.class);
                 }));
 
-        root.addView(option(ctx, R.drawable.ic_type_goal, "Fixed goal",
-                "The group saves together toward one target, such as a project or an emergency fund. Money leaves only when the group votes. Best for shared goals.",
-                "Target amount  ·  Group votes  ·  Milestones", v -> {
+        root.addView(option(ctx, R.drawable.ic_type_goal, "Goal",
+                "Save together for one target",
+                "Target  ·  Group votes", v -> {
                     dialog.dismiss();
                     open(ctx, CreateFixedGroupActivity.class);
                 }));
 
-        TextView note = text(ctx, "Each group type has its own screen. Rotating groups keep their money on the Harvana network.", 11.5f, R.color.colorTextTertiary, false);
-        note.setPadding(0, (int) (12 * d), 0, 0);
-        root.addView(note);
 
         dialog.setContentView(root);
         dialog.show();

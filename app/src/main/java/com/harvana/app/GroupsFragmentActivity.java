@@ -164,7 +164,7 @@ public class GroupsFragmentActivity extends Fragment {
 	
 	private void _openTypeFilter() {
 		if (getContext() == null) return;
-		final String[] labels = {"All my groups", "Rotating", "Accumulative", "Fixed contribution", "Groups I run", "Closed groups"};
+		final String[] labels = {"All my groups", "Rotating circles (Ajo)", "Savings boxes", "Goals", "Groups I run", "Closed groups"};
 		final String[] keys = {"", "rotat", "accum", "fixed", "admin", "closed"};
 		new com.harvana.app.ui.SheetDialog.Builder(getContext()).setTitle("Show")
 			.setItems(labels, (dlg, which) -> {

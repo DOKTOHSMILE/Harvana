@@ -707,7 +707,7 @@ public class GroupOverviewFragmentActivity extends Fragment {
 		}
 		
 		// Apply to Financial Terms Grid
-		if (tv_rule_type != null) tv_rule_type.setText(groupType.isEmpty() ? "—" : groupType);
+		if (tv_rule_type != null) tv_rule_type.setText(groupType.isEmpty() ? "—" : com.harvana.app.group.GroupKinds.label(groupType));
 		if (tv_rule_contribution != null) tv_rule_contribution.setText(_formatUIBalance(contribution));
 		if (tv_rule_location != null) tv_rule_location.setText(location);
 		if (tv_rule_admin_fee != null) tv_rule_admin_fee.setText(secondaryFinancialVal);

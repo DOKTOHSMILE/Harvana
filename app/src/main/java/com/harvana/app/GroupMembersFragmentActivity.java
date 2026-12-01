@@ -736,7 +736,7 @@ public class GroupMembersFragmentActivity extends Fragment {
 					sheet.post(() -> {
 						if (getActivity() == null || getActivity().isFinishing()) return;
 						new com.harvana.app.ui.SheetDialog.Builder(getActivity())
-						.setTitle("Fixed month complete")
+						.setTitle("Month complete")
 						.setMessage("This member paid 31/31 days. Close the month and return 30 days to them?")
 						.setPositiveButton("Close month", (d, w) ->
 						_startFixedMonthClose(memberUid,

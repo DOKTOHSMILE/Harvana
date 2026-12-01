@@ -17,6 +17,21 @@ public final class GroupKinds {
         return "";
     }
 
+    /**
+     * The plain name people see for a group type (owner, Dec 2026): stored types ("Rotating Pool", "Accumulative
+     * Funds", "Fixed Contribution") and families (CIRCLE, ACCUM, FIXED) all map to one of four words. Data keeps its own.
+     */
+    public static String label(String typeOrFamily) {
+        if (typeOrFamily == null) return "";
+        String t = typeOrFamily.trim().toLowerCase(Locale.US);
+        if (t.isEmpty() || "—".equals(t)) return typeOrFamily;
+        if (t.contains("rotat") || t.equals("circle") || t.startsWith("circ")) return "Rotating circle (Ajo)";
+        if (t.contains("accum") || t.contains("savings")) return "Savings box";
+        if (t.contains("fixed") || t.contains("goal")) return "Goal";
+        if (t.contains("loan")) return "Loan";
+        return typeOrFamily;
+    }
+
     /** The group's id on the node (CIRC-, ACCUM- or FIXED-), or "" for a Firestore-only group. */
     public static String nodeId(Map<String, Object> g) {
         if (g == null) return "";

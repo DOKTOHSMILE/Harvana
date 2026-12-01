@@ -2,6 +2,17 @@
 
 **Standing rule (owner instruction, 1 Oct 2026).** Every change pushed to this repository that an operator has to apply by hand gets a dated entry in this file, in the same commit. That includes a rules publish, a config key, and an app build the phone must install. A code change that cannot go live by itself is unfinished without the entry. The node repository keeps its own steps in `docs/DEPLOYMENT.md`. Do not put those steps here.
 
+## 1 Dec 2026: simpler app, phase 3: plain group names, guided first run
+
+- **Group types have plain names on every screen** (`GroupKinds.label`): Rotating circle (Ajo), Savings box, Goal,
+  Loan. Stored data keeps its own values ("Rotating Pool", "Accumulative Funds", "Fixed Contribution"); only what is
+  shown changes. Used on the group card, Find groups, group overview and rules, group settings, Total saved, the
+  Groups filter (Rotating circles (Ajo), Savings boxes, Goals) and layout placeholders.
+- **Create a group** sheet: three plain choices with one short line each (Take turns collecting the pot / Save at
+  your own pace / Save together for one target). The long paragraphs and the note under them are gone.
+- **First run:** after sign-in and the first wallet, a **Start** sheet appears once: Start saving (create a group),
+  Join a circle (Groups → Find), Send money. Shown once per sign-in (`onboarding/first_run_shown`; logout clears it).
+
 ## 1 Dec 2026: simpler app, phase 2: Home opens on what to do
 
 - Home order (`res/layout/home_fragment.xml`): greeting, total balance, **To do** (was "Upcoming payments", same rows

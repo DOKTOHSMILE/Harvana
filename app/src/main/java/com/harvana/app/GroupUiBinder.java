@@ -46,7 +46,7 @@ public final class GroupUiBinder {
 
         setText(root, "tv_overview_description",
                 str(group, "groupDescription", str(group, "description", "No description yet.")));
-        setText(root, "tv_rule_type", str(group, "groupType", str(group, "type", "—")));
+        setText(root, "tv_rule_type", com.harvana.app.group.GroupKinds.label(str(group, "groupType", str(group, "type", "—"))));
         setText(root, "tv_rule_frequency", str(group, "frequency", "—"));
         String slots = str(group, "totalSlots", str(group, "slots", "0"));
         setText(root, "tv_rule_slots", slots);

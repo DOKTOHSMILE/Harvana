@@ -163,7 +163,7 @@ public class TotalSavedActivity extends AppCompatActivity {
     }
 
     private static String kindName(String family) {
-        return "CIRCLE".equals(family) ? "Rotating" : "ACCUM".equals(family) ? "Savings" : "FIXED".equals(family) ? "Goal" : "Group";
+        return "CIRCLE".equals(family) || "ACCUM".equals(family) || "FIXED".equals(family) ? com.harvana.app.group.GroupKinds.label(family) : "Group";
     }
 
     private String FiatValueHelperCode() {

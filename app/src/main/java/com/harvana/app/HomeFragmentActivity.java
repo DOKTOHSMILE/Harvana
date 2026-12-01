@@ -355,6 +355,7 @@ public class HomeFragmentActivity extends Fragment {
         super.onHiddenChanged(hidden);
         if (hidden)
             return;
+        _applyMode();
         com.harvana.app.home.HomeData.refresh(getContext(), false);
         _loadWalletBalance();
         _loadRecentTx();
@@ -369,6 +370,7 @@ public class HomeFragmentActivity extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
+        _applyMode();
         com.harvana.app.home.HomeData.refresh(getContext(), false);
         _loadWalletBalance();
         _loadRecentTx();
@@ -1165,6 +1167,14 @@ public class HomeFragmentActivity extends Fragment {
             homeRefresh.setColorSchemeResources(R.color.colorAccent);
             homeRefresh.setOnRefreshListener(this::_refreshHome);
         }
+    }
+
+    /** Simple mode: Stake is a Pro shortcut (it stays in Wallet → Earn). */
+    private void _applyMode() {
+        View v = getView();
+        if (v == null || getContext() == null) return;
+        View stake = v.findViewById(R.id.qa_stake);
+        if (stake != null) stake.setVisibility(com.harvana.app.utils.UiMode.isPro(getContext()) ? View.VISIBLE : View.GONE);
     }
 
     private void _refreshHome() {

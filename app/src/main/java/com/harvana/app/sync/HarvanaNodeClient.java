@@ -458,7 +458,7 @@ public final class HarvanaNodeClient {
 	// ── Conversion helpers ────────────────────────────────────────────────────
 	
 	public static long toRawUnits(double harvAmount) {
-		return Math.round(harvAmount * HARV_UNITS_PER_TOKEN);
+		return com.harvana.app.chain.TransferV2.rawUnits(harvAmount);   // exact (Q-02)
 	}
 	
 	public static double toHarvDisplay(long rawUnits) {

@@ -2,6 +2,12 @@
 
 **Standing rule (owner instruction, 1 Oct 2026).** Every change pushed to this repository that an operator has to apply by hand gets a dated entry in this file, in the same commit. That includes a rules publish, a config key, and an app build the phone must install. A code change that cannot go live by itself is unfinished without the entry. The node repository keeps its own steps in `docs/DEPLOYMENT.md`. Do not put those steps here.
 
+## 2 Dec 2026: amounts convert to raw units exactly (audit Q-02)
+
+- `HarvanaNodeClient.toRawUnits` (what every HARV send signs) now converts the amount's decimal form exactly
+  (`TransferV2.rawUnits`, BigDecimal) instead of `Math.round(amount × 1e8)` in double, which drops digits on large
+  amounts. 0.29 → 29000000; 123456789.12345678 → 12345678912345678. Test: `TransferV2BytesTest`.
+
 ## 2 Dec 2026: Storage and Realtime Database rules in the repository (audit F-06)
 
 - `docs/storage.rules`, written from what the app uploads: profile pictures, covers and Learn Hub pictures only by

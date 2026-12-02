@@ -39,4 +39,12 @@ public class TransferV2BytesTest {
         assertFalse(TransferV2.notSupported("SIGNATURE_REUSED"));
         assertFalse(TransferV2.notSupported(null));
     }
+
+    @Test
+    public void amountsConvertToRawUnitsExactly() {
+        assertEquals(29_000_000L, TransferV2.rawUnits(0.29));
+        assertEquals(1L, TransferV2.rawUnits(0.00000001));
+        assertEquals(12_345_678_912_345_678L, TransferV2.rawUnits(123456789.12345678));
+        assertEquals(0L, TransferV2.rawUnits(0.000000001));
+    }
 }

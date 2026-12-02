@@ -31,4 +31,14 @@ public final class TransferV2 {
         return error.contains("UNSUPPORTED_TX_VERSION") || error.contains("WRONG_CHAIN_ID")
                 || error.contains("UNKNOWN_TX_TYPE") || error.contains("V2_VALIDATION_FAILED");
     }
+
+    /**
+     * Raw units (8 decimals) for an amount typed as a number (audit Q-02). The number's shortest decimal form is
+     * converted exactly, so 0.29 is 29000000 and large amounts keep every digit, which amount x 1e8 in double does not.
+     */
+    public static long rawUnits(double amount) {
+        if (Double.isNaN(amount) || Double.isInfinite(amount)) throw new IllegalArgumentException("INVALID_AMOUNT");
+        return java.math.BigDecimal.valueOf(amount).movePointRight(8)
+                .setScale(0, java.math.RoundingMode.HALF_UP).longValueExact();
+    }
 }

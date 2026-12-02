@@ -40,9 +40,11 @@ import javax.crypto.spec.SecretKeySpec;
  * FORMAT 2: encrypts the wallet's raw BIP-39 entropy (16 bytes for a 12-word wallet, 32 bytes for a 24-word one;
  * a 24-word card is 60 bytes, 145 digits) — the words are 100% deterministically
  * reconstructible from entropy via WalletGenerator.mnemonicFromEntropy().
- * Payload is still 44 bytes: salt(8) || iv(12) || entropy_ciphertext+tag(16+8).
- *   QR code    — "HARVANACARD2:" + Base64(44 bytes)  -> ~70 characters
- *   Digit code — 106 decimal digits, grouped by 5 -> printable QR-damage fallback
+ * Payload: salt(8) || iv(12) || entropy_ciphertext || GCM tag. New cards (Dec 2026, audit W-05) carry the standard
+ * 128-bit tag: 52 bytes / 126 digits (12 words), 68 bytes / 164 digits (24 words). Older cards carry a 64-bit tag:
+ * 44 bytes / 106 digits, 60 bytes / 145 digits. The length tells them apart, so every card ever printed still restores.
+ *   QR code    — "HARVANACARD2:" + Base64(payload)
+ *   Digit code — the payload as fixed-width decimal digits, grouped by 5 -> printable QR-damage fallback
  */
 public final class HarvanaCardCrypto {
 
@@ -52,15 +54,36 @@ public final class HarvanaCardCrypto {
 
     private static final int SALT_LENGTH = 8;
     private static final int GCM_IV_LENGTH = 12;
-    private static final int GCM_TAG_LENGTH_BITS = 64;
+    private static final int GCM_TAG_LENGTH_BITS = 128;          // new cards
+    private static final int LEGACY_GCM_TAG_LENGTH_BITS = 64;    // cards made before Dec 2026: read only
     /** A card holds the phrase's entropy: 16 bytes for a 12-word wallet, 32 bytes for a 24-word wallet. */
-    private static final int OVERHEAD = SALT_LENGTH + GCM_IV_LENGTH + (GCM_TAG_LENGTH_BITS / 8);   // 28
-    private static final int TOTAL_BYTES = OVERHEAD + 16;      // 44: a 12-word card
-    private static final int TOTAL_BYTES_24 = OVERHEAD + 32;   // 60: a 24-word card
+    private static final int OVERHEAD = SALT_LENGTH + GCM_IV_LENGTH + (GCM_TAG_LENGTH_BITS / 8);                // 36
+    private static final int LEGACY_OVERHEAD = SALT_LENGTH + GCM_IV_LENGTH + (LEGACY_GCM_TAG_LENGTH_BITS / 8);  // 28
+    private static final int TOTAL_BYTES = OVERHEAD + 16;             // 52: a 12-word card
+    private static final int TOTAL_BYTES_24 = OVERHEAD + 32;          // 68: a 24-word card
+    private static final int LEGACY_TOTAL_BYTES = LEGACY_OVERHEAD + 16;     // 44
+    private static final int LEGACY_TOTAL_BYTES_24 = LEGACY_OVERHEAD + 32;  // 60
 
-    /** Fixed digit widths for a lossless round trip: ceil(44 * log10(256)) and ceil(60 * log10(256)). */
-    public static final int DIGIT_CODE_LENGTH = 106;
-    public static final int DIGIT_CODE_LENGTH_24 = 145;
+    /** Fixed digit widths for a lossless round trip: ceil(bytes * log10(256)). */
+    public static final int DIGIT_CODE_LENGTH = 126;
+    public static final int DIGIT_CODE_LENGTH_24 = 164;
+    public static final int LEGACY_DIGIT_CODE_LENGTH = 106;
+    public static final int LEGACY_DIGIT_CODE_LENGTH_24 = 145;
+
+    /** True for a digit-code length any card (new or older) uses. */
+    public static boolean isDigitCodeLength(int n) {
+        return n == DIGIT_CODE_LENGTH || n == DIGIT_CODE_LENGTH_24 || n == LEGACY_DIGIT_CODE_LENGTH || n == LEGACY_DIGIT_CODE_LENGTH_24;
+    }
+
+    private static int bytesForDigits(int n) {
+        return n == DIGIT_CODE_LENGTH_24 ? TOTAL_BYTES_24 : n == DIGIT_CODE_LENGTH ? TOTAL_BYTES
+                : n == LEGACY_DIGIT_CODE_LENGTH_24 ? LEGACY_TOTAL_BYTES_24 : LEGACY_TOTAL_BYTES;
+    }
+
+    private static int digitsForBytes(int n) {
+        return n == TOTAL_BYTES_24 ? DIGIT_CODE_LENGTH_24 : n == TOTAL_BYTES ? DIGIT_CODE_LENGTH
+                : n == LEGACY_TOTAL_BYTES_24 ? LEGACY_DIGIT_CODE_LENGTH_24 : LEGACY_DIGIT_CODE_LENGTH;
+    }
 
     private static final int PBKDF2_ITERATIONS = 300_000;
     private static final int AES_KEY_LENGTH_BITS = 256;
@@ -194,12 +217,12 @@ public final class HarvanaCardCrypto {
             return DecryptResult.fail("Enter the digit code from the back of the card.");
         }
         String cleaned = digitCode.replaceAll("[^0-9]", "");
-        if (cleaned.length() != DIGIT_CODE_LENGTH && cleaned.length() != DIGIT_CODE_LENGTH_24) {
-            return DecryptResult.fail("That's " + cleaned.length() + " digits. The code should be exactly "
-                    + DIGIT_CODE_LENGTH_24 + " digits (or " + DIGIT_CODE_LENGTH + " on an older card). Check for a missing or extra digit.");
+        if (!isDigitCodeLength(cleaned.length())) {
+            return DecryptResult.fail("That's " + cleaned.length() + " digits. A card code has " + DIGIT_CODE_LENGTH_24 + ", "
+                    + DIGIT_CODE_LENGTH + ", " + LEGACY_DIGIT_CODE_LENGTH_24 + " or " + LEGACY_DIGIT_CODE_LENGTH + " digits. Check for a missing or extra digit.");
         }
         try {
-            byte[] raw = digitStringToRawBytes(cleaned, cleaned.length() == DIGIT_CODE_LENGTH_24 ? TOTAL_BYTES_24 : TOTAL_BYTES);
+            byte[] raw = digitStringToRawBytes(cleaned, bytesForDigits(cleaned.length()));
             return decryptRawBytes(context, raw, password);
         } catch (Exception e) {
             return DecryptResult.fail("Couldn't read this code. Please check it against the card.");
@@ -207,7 +230,8 @@ public final class HarvanaCardCrypto {
     }
 
     private static DecryptResult decryptRawBytes(Context context, byte[] raw, String password) {
-        if (raw == null || (raw.length != TOTAL_BYTES && raw.length != TOTAL_BYTES_24)) {
+        if (raw == null || (raw.length != TOTAL_BYTES && raw.length != TOTAL_BYTES_24
+                && raw.length != LEGACY_TOTAL_BYTES && raw.length != LEGACY_TOTAL_BYTES_24)) {
             return DecryptResult.fail("This card's data looks damaged or incomplete.");
         }
         if (password == null || password.trim().isEmpty()) {
@@ -223,7 +247,8 @@ public final class HarvanaCardCrypto {
 
             SecretKeySpec key = deriveKey(password, salt);
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-            cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv));
+            boolean legacy = raw.length == LEGACY_TOTAL_BYTES || raw.length == LEGACY_TOTAL_BYTES_24;
+            cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(legacy ? LEGACY_GCM_TAG_LENGTH_BITS : GCM_TAG_LENGTH_BITS, iv));
 
             byte[] entropy = cipher.doFinal(ciphertextWithTag);
             String mnemonic = WalletGenerator.mnemonicFromEntropy(context, entropy);
@@ -244,7 +269,7 @@ public final class HarvanaCardCrypto {
         BigInteger value = new BigInteger(1, raw);
         String digits = value.toString();
         StringBuilder sb = new StringBuilder();
-        int width = raw.length == TOTAL_BYTES_24 ? DIGIT_CODE_LENGTH_24 : DIGIT_CODE_LENGTH;
+        int width = digitsForBytes(raw.length);
         for (int i = digits.length(); i < width; i++) sb.append('0');
         sb.append(digits);
         return sb.toString();

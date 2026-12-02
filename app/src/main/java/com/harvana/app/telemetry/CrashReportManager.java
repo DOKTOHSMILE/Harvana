@@ -37,7 +37,7 @@ import java.util.TimeZone;
 
 /**
  * Intercepts uncaught application crashes, builds detailed system and stack diagnostics,
- * writes the report to the user's public Download folder, sends the crash log to Firestore
+ * writes the report to app-private storage, sends the crash log to Firestore
  * for real-time monitoring by the moderator console, and launches DebugActivity.
  */
 public final class CrashReportManager {
@@ -80,7 +80,7 @@ public final class CrashReportManager {
                     // 1. Build comprehensive diagnostic report
                     String fullReport = buildFullReport(app, thread, throwable, stackTrace);
 
-                    // 2. Save report to the user-visible Download folder
+                    // 2. Save report to app-private storage
                     String savedPath = saveReportToDownloads(app, fullReport);
 
                     // 3. Send crash log immediately to Firestore CRASH_LOGS collection & node
@@ -97,7 +97,7 @@ public final class CrashReportManager {
                         prefs.edit()
                                 .putString(KEY_CRASH_ERROR, stackTrace)
                                 .putString(KEY_CRASH_REPORT, fullReport)
-                                .putString(KEY_CRASH_PATH, savedPath != null ? savedPath : "Download/Harvana_Latest_Crash.txt")
+                                .putString(KEY_CRASH_PATH, savedPath != null ? savedPath : "CrashLogs/Harvana_Latest_Crash.txt")
                                 .putLong(KEY_CRASH_TIME, System.currentTimeMillis())
                                 .commit();
                     } catch (Throwable t) {
@@ -374,8 +374,8 @@ public final class CrashReportManager {
     }
 
     /**
-     * Saves the crash report to the user's Download folder across all Android versions.
-     * Returns the primary user-visible path where the report was saved.
+     * Saves the crash report in app-private storage (files/CrashLogs), plus a fixed "latest" copy there.
+     * Returns the saved path.
      */
     public static String saveReportToDownloads(Context context, String report) {
         if (context == null || report == null) return null;
@@ -384,90 +384,15 @@ public final class CrashReportManager {
         String fileName = "Harvana_Crash_" + timeStamp + ".txt";
         String resolvedPath = null;
 
-        // Method 1: MediaStore on Android 10+ (API 29+) -> Public Download directory without runtime permission
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            try {
-                ContentResolver resolver = context.getContentResolver();
-                ContentValues values = new ContentValues();
-                values.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
-                values.put(MediaStore.MediaColumns.MIME_TYPE, "text/plain");
-                values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
-
-                Uri uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
-                if (uri != null) {
-                    try (OutputStream os = resolver.openOutputStream(uri)) {
-                        if (os != null) {
-                            os.write(report.getBytes(StandardCharsets.UTF_8));
-                            os.flush();
-                            resolvedPath = "Download/" + fileName;
-                            Log.i(TAG, "Crash report saved via MediaStore to: " + resolvedPath);
-                        }
-                    }
-                }
-            } catch (Throwable t) {
-                Log.w(TAG, "MediaStore save failed: " + t.getMessage());
-            }
-        }
-
-        // Method 2: Public Download directory via Environment.getExternalStoragePublicDirectory
-        try {
-            File publicDownloadDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
-            if (publicDownloadDir != null) {
-                if (!publicDownloadDir.exists()) {
-                    publicDownloadDir.mkdirs();
-                }
-                if (publicDownloadDir.exists() && publicDownloadDir.canWrite()) {
-                    File crashFile = new File(publicDownloadDir, fileName);
-                    try (FileOutputStream fos = new FileOutputStream(crashFile)) {
-                        fos.write(report.getBytes(StandardCharsets.UTF_8));
-                        fos.flush();
-                        resolvedPath = crashFile.getAbsolutePath();
-                        Log.i(TAG, "Crash report saved to public downloads: " + resolvedPath);
-                    }
-
-                    // Also maintain a fixed latest crash copy for easy reference
-                    File latestFile = new File(publicDownloadDir, "Harvana_Latest_Crash.txt");
-                    try (FileOutputStream fos = new FileOutputStream(latestFile)) {
-                        fos.write(report.getBytes(StandardCharsets.UTF_8));
-                        fos.flush();
-                    }
-                }
-            }
-        } catch (Throwable t) {
-            Log.w(TAG, "Public download directory save failed: " + t.getMessage());
-        }
-
-        // Method 3: App-specific external files dir (always accessible via file managers and USB)
-        try {
-            File extDownloadDir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
-            if (extDownloadDir != null) {
-                if (!extDownloadDir.exists()) {
-                    extDownloadDir.mkdirs();
-                }
-                File extFile = new File(extDownloadDir, fileName);
-                try (FileOutputStream fos = new FileOutputStream(extFile)) {
-                    fos.write(report.getBytes(StandardCharsets.UTF_8));
-                    fos.flush();
-                    if (resolvedPath == null) {
-                        resolvedPath = extFile.getAbsolutePath();
-                    }
-                }
-
-                File extLatest = new File(extDownloadDir, "Harvana_Latest_Crash.txt");
-                try (FileOutputStream fos = new FileOutputStream(extLatest)) {
-                    fos.write(report.getBytes(StandardCharsets.UTF_8));
-                    fos.flush();
-                }
-            }
-        } catch (Throwable t) {
-            Log.w(TAG, "External files directory save failed: " + t.getMessage());
-        }
-
+        // App-private storage only (audit W-04): a report can hold screen data; it leaves the phone only through Share.
         // Method 4: Internal private directory backup
         try {
             File internalDir = new File(context.getFilesDir(), "CrashLogs");
             if (!internalDir.exists()) {
                 internalDir.mkdirs();
+            }
+            try (FileOutputStream fos = new FileOutputStream(new File(internalDir, "Harvana_Latest_Crash.txt"))) {
+                fos.write(report.getBytes(StandardCharsets.UTF_8));
             }
             File internalFile = new File(internalDir, fileName);
             try (FileOutputStream fos = new FileOutputStream(internalFile)) {
@@ -481,6 +406,6 @@ public final class CrashReportManager {
             Log.w(TAG, "Internal directory backup save failed: " + t.getMessage());
         }
 
-        return resolvedPath != null ? resolvedPath : "Download/" + fileName;
+        return resolvedPath != null ? resolvedPath : "CrashLogs/" + fileName;
     }
 }

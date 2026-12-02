@@ -61,7 +61,7 @@ public class DebugActivity extends Activity {
             }
         }
 
-        // 3. Ensure a copy is saved to Download folder
+        // 3. Ensure a copy is saved in app-private storage
         if (fullReport != null && !fullReport.isEmpty()) {
             if (savedPath == null || savedPath.isEmpty()) {
                 savedPath = CrashReportManager.saveReportToDownloads(this, fullReport);
@@ -81,9 +81,9 @@ public class DebugActivity extends Activity {
             if (path != null && !path.isEmpty()) {
                 savedPath = path;
                 tvDownloadPath.setText(savedPath);
-                Toast.makeText(DebugActivity.this, "Crash report saved to Download folder", Toast.LENGTH_SHORT).show();
+                Toast.makeText(DebugActivity.this, "Crash report saved", Toast.LENGTH_SHORT).show();
             } else {
-                Toast.makeText(DebugActivity.this, "Saved to Downloads", Toast.LENGTH_SHORT).show();
+                Toast.makeText(DebugActivity.this, "Saved", Toast.LENGTH_SHORT).show();
             }
         });
 
@@ -127,7 +127,7 @@ public class DebugActivity extends Activity {
         if (path != null && !path.isEmpty()) {
             tvDownloadPath.setText(path);
         } else {
-            tvDownloadPath.setText("Download/Harvana_Latest_Crash.txt");
+            tvDownloadPath.setText("CrashLogs/Harvana_Latest_Crash.txt");
         }
 
         CrashExplainer.Result r = CrashExplainer.explain(stack != null ? stack : "");
@@ -158,21 +158,8 @@ public class DebugActivity extends Activity {
 
     private String loadLatestReportFromDisk() {
         try {
-            // Check public Downloads directory
-            File pub = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
-            File latest = new File(pub, "Harvana_Latest_Crash.txt");
-            if (latest.exists() && latest.canRead()) {
-                return readFile(latest);
-            }
-
-            // Check app external files Downloads
-            File ext = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
-            if (ext != null) {
-                File extLatest = new File(ext, "Harvana_Latest_Crash.txt");
-                if (extLatest.exists() && extLatest.canRead()) {
-                    return readFile(extLatest);
-                }
-            }
+            File latest = new File(new File(getFilesDir(), "CrashLogs"), "Harvana_Latest_Crash.txt");
+            if (latest.exists() && latest.canRead()) return readFile(latest);
 
             // Check private internal CrashLogs folder
             File internalDir = new File(getFilesDir(), "CrashLogs");

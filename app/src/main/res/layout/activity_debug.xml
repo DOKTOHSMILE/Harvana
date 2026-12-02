@@ -30,7 +30,7 @@
 			android:textColor="#FF8C9BAE"
 			android:textSize="13sp" />
 
-		<!-- Download folder notification card -->
+		<!-- Saved report card -->
 		<LinearLayout
 			android:id="@+id/card_debug_download"
 			android:layout_width="match_parent"
@@ -43,7 +43,7 @@
 			<TextView
 				android:layout_width="wrap_content"
 				android:layout_height="wrap_content"
-				android:text="📁 Crash Report Saved to Downloads:"
+				android:text="Crash report saved"
 				android:textColor="#FF68D391"
 				android:textSize="13sp"
 				android:textStyle="bold" />
@@ -58,13 +58,6 @@
 				android:textIsSelectable="true"
 				android:textSize="12sp" />
 
-			<TextView
-				android:layout_width="match_parent"
-				android:layout_height="wrap_content"
-				android:layout_marginTop="6dp"
-				android:text="You can find this file in your phone's 'Downloads' app or file manager to inspect or share."
-				android:textColor="#FF718096"
-				android:textSize="11.5sp" />
 		</LinearLayout>
 
 		<!-- Crash meaning / human-friendly explanation -->
@@ -110,7 +103,7 @@
 				android:textSize="13sp" />
 		</LinearLayout>
 
-		<!-- Primary Action Buttons: Save to Downloads + Share -->
+		<!-- Primary Action Buttons: Save + Share -->
 		<LinearLayout
 			android:layout_width="match_parent"
 			android:layout_height="wrap_content"
@@ -124,7 +117,7 @@
 				android:layout_height="48dp"
 				android:layout_marginEnd="6dp"
 				android:layout_weight="1"
-				android:text="Save to Downloads"
+				android:text="Save"
 				android:textColor="#FFFFFFFF" />
 
 			<com.google.android.material.button.MaterialButton

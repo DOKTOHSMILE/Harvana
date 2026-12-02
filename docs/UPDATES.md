@@ -2,6 +2,15 @@
 
 **Standing rule (owner instruction, 1 Oct 2026).** Every change pushed to this repository that an operator has to apply by hand gets a dated entry in this file, in the same commit. That includes a rules publish, a config key, and an app build the phone must install. A code change that cannot go live by itself is unfinished without the entry. The node repository keeps its own steps in `docs/DEPLOYMENT.md`. Do not put those steps here.
 
+## 2 Dec 2026: audit fixes W-04 and W-05
+
+- **W-04:** crash reports are saved only in app-private storage (`files/CrashLogs`), no longer in the shared Download
+  folder or external app storage. They leave the phone only through Share on the crash screen. The Access Card is
+  saved to Pictures/Downloads only when the person taps Save, as before.
+- **W-05:** new Access Cards use the standard 128-bit AES-GCM tag: 52 bytes / 126 digits (12 words), 68 bytes /
+  164 digits (24 words). Older cards (64-bit tag: 106 / 145 digits) still restore; the length tells them apart.
+  Test: `CardDigitLengthTest`.
+
 ## 2 Dec 2026: Me tab shows the .harv name
 
 - The line under the person's name on Me was painted once, so it kept the `@username` while the node's answer for the

@@ -209,7 +209,7 @@ public final class HarvanaCardRenderer {
 		canvas.drawText("Nobody can open it without your card password.", margin, 216f, warnBodyPaint);
 		canvas.drawText("Keep the password apart from this card.", margin, 238f, warnBodyPaint);
 		
-		// ── Backup code, for when the QR can't be scanned (106 digits on a 12-word card, 145 on a 24-word card) ──
+		// ── Backup code, for when the QR can't be scanned (126 or 164 digits; older cards 106 or 145) ──
 		Paint digitLabelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 		digitLabelPaint.setColor(template.textSecondary);
 		digitLabelPaint.setTextSize(13f);
@@ -217,8 +217,7 @@ public final class HarvanaCardRenderer {
 		digitLabelPaint.setTypeface(Typeface.create(Typeface.DEFAULT_BOLD, Typeface.BOLD));
 		canvas.drawText("BACKUP CODE  ·  TYPE IT IF THE QR WON'T SCAN", margin, 278f, digitLabelPaint);
 		
-		if (digitCode != null && (digitCode.length() == HarvanaCardCrypto.DIGIT_CODE_LENGTH
-				|| digitCode.length() == HarvanaCardCrypto.DIGIT_CODE_LENGTH_24)) {
+		if (digitCode != null && HarvanaCardCrypto.isDigitCodeLength(digitCode.length())) {
 			Paint digitPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 			digitPaint.setColor(template.textPrimary);
 			digitPaint.setTextSize(18f);

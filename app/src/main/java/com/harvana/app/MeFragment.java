@@ -108,8 +108,8 @@ public class MeFragment extends Fragment {
         } catch (Exception ignored) { }
         name.setText(!full.isEmpty() ? full : (u.getDisplayName() == null ? "" : u.getDisplayName()));
         String wallet = com.harvana.app.wallet.WalletManager.getActiveWalletAddress(requireContext());
-        String harv = com.harvana.app.names.NameBook.name(wallet);
-        handle.setText(harv != null ? harv : !user.isEmpty() ? "@" + user : (u.getEmail() == null ? "" : u.getEmail()));
+        com.harvana.app.names.NameBook.show(handle, wallet,
+                !user.isEmpty() ? "@" + user : (u.getEmail() == null ? "" : u.getEmail()));
         avatar.setPerson(!full.isEmpty() ? full : user);
         if (!icon.isEmpty()) {
             try { Glide.with(this).load(Uri.parse(icon)).circleCrop().into(avatar); } catch (Exception ignored) { }

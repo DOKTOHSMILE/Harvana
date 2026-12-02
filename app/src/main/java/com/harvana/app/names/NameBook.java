@@ -89,6 +89,15 @@ public final class NameBook {
         else WAITING.remove(tv);
     }
 
+    /** Sets {@code tv} to the address's name, else {@code fallback} now and the name when it arrives. */
+    public static void show(TextView tv, String address, String fallback) {
+        if (tv == null) return;
+        String n = name(address);
+        tv.setText(n != null ? n : (fallback == null ? "" : fallback));
+        if (n == null && isAddress(address)) WAITING.put(tv, com.harvana.app.AddressUtil.canonical(address));
+        else WAITING.remove(tv);
+    }
+
     /** Ask now for these addresses' names (wallets on the phone, contacts, group members), ahead of the screens. */
     public static void warm(List<String> addresses) {
         if (addresses == null) return;

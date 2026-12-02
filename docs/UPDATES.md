@@ -2,6 +2,12 @@
 
 **Standing rule (owner instruction, 1 Oct 2026).** Every change pushed to this repository that an operator has to apply by hand gets a dated entry in this file, in the same commit. That includes a rules publish, a config key, and an app build the phone must install. A code change that cannot go live by itself is unfinished without the entry. The node repository keeps its own steps in `docs/DEPLOYMENT.md`. Do not put those steps here.
 
+## 2 Dec 2026: Me tab shows the .harv name
+
+- The line under the person's name on Me was painted once, so it kept the `@username` while the node's answer for the
+  wallet's `.harv` name was still on its way. It now uses `NameBook.show(TextView, address, fallback)` and is repainted
+  with `name.harv` when the answer arrives. With no claimed name it stays `@username`.
+
 ## 1 Dec 2026: audit fixes (playbook W-01, W-03, F-01, F-02, F-03, D-01)
 
 - **W-01:** removed `RequestNetwork` / `RequestNetworkController`, the HTTP client that trusted every TLS certificate. Its last use (an unused listener in `LoginActivity`) is gone too.

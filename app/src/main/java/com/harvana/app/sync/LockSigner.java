@@ -144,7 +144,7 @@ public final class LockSigner {
             String seed = WalletManager.loadPrivateKey(c, from);
             String pub = WalletManager.getPublicKey(c, from);
             if (seed == null || pub == null) { done.onDone("No signing key for " + from); return; }
-            long expiry = System.currentTimeMillis() + 60L * 60 * 1000;
+            long expiry = 0;   // no expiry: a phone with a wrong clock must not be refused; the node refuses a reused signature
             byte[] bytes = LockV2.signingBytes(t.optInt("version", 2), t.optString("chainId"), t.optString("type"),
                 from, t.optString("to"), t.optString("assetId", "HARV"), t.optLong("amount"), t.optLong("maxFee"),
                 t.optLong("gasLimit"), nonce, expiry, t.optString("memo", ""), t.optString("payload", ""));

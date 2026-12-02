@@ -53,6 +53,12 @@ public class SketchApplication extends Application {
             Log.e(TAG, "CrashReportManager install in onCreate failed", t);
         }
 
+        // W-02: move any wallet secret still in the old stores into Keystore storage, once, off the main thread.
+        new Thread(() -> {
+            try { com.harvana.app.wallet.SecureWalletStorage.migrateAllLegacy(appContext); }
+            catch (Throwable t) { Log.w(TAG, "legacy wallet migration skipped", t); }
+        }, "legacy-wallet-migration").start();
+
         // 1. Core wallet and token configuration
         try {
             com.harvana.app.wallet.Net.load(this);

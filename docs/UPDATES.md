@@ -2,6 +2,18 @@
 
 **Standing rule (owner instruction, 1 Oct 2026).** Every change pushed to this repository that an operator has to apply by hand gets a dated entry in this file, in the same commit. That includes a rules publish, a config key, and an app build the phone must install. A code change that cannot go live by itself is unfinished without the entry. The node repository keeps its own steps in `docs/DEPLOYMENT.md`. Do not put those steps here.
 
+## 2 Dec 2026: old key stores emptied at start (audit W-02); v2 locks without expiry
+
+- **W-02:** at app start (background thread), `SecureWalletStorage.migrateAllLegacy` moves every wallet secret still
+  in the old stores into Keystore storage at once: the weak-AES store keyed by a hard-coded string, the plain key
+  store, and the oldest plain recovery-phrase store (given to the active wallet when it has none). Before, a wallet
+  moved only when it was next opened, so an unopened wallet stayed readable from the old store.
+- An old entry is deleted only after its Keystore copy reads back identical. Before, `migrateFromWeakAes` deleted the
+  old entry before the new save was checked, so a failed Keystore save lost the key. If the Keystore is unavailable,
+  nothing is deleted and the move is tried again on the next start.
+- **v2 member locks** (`sync/LockSigner`) are signed with expiry 0 instead of now + 1 hour, like transfers: a phone
+  whose clock is off was refused. The node refuses a reused signature.
+
 ## 2 Dec 2026: HARV sends are signed as v2 (audit N-03)
 
 - A HARV send (`tx/TransactionRouter.executeNativeTransfer`) is signed as a v2 transfer (`chain/TransferV2`): the

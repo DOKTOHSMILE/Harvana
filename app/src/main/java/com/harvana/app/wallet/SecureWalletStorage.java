@@ -187,6 +187,7 @@ public final class SecureWalletStorage {
         String migrated = migrateFromWeakAes(context, "mnemonic_" + address);
         if (migrated != null) {
             saveMnemonic(context, address, migrated);
+            if (stored(context, "mnemonic_" + address, migrated)) dropLegacy(context, LEGACY_ENC_PREFS, "mnemonic_" + address);
             return migrated;
         }
 
@@ -194,7 +195,7 @@ public final class SecureWalletStorage {
         String legacyValue = legacy.getString("seed_phrase", legacy.getString("mnemonic", null));
         if (legacyValue != null && !legacyValue.trim().isEmpty()) {
             saveMnemonic(context, address, legacyValue);
-            legacy.edit().remove("seed_phrase").remove("mnemonic").apply();
+            if (stored(context, "mnemonic_" + address, legacyValue)) legacy.edit().remove("seed_phrase").remove("mnemonic").apply();
             return legacyValue;
         }
 
@@ -232,6 +233,7 @@ public final class SecureWalletStorage {
         String migrated = migrateFromWeakAes(context, "pk_" + address);
         if (migrated != null) {
             savePrivateKey(context, address, migrated);
+            if (stored(context, "pk_" + address, migrated)) dropLegacy(context, LEGACY_ENC_PREFS, "pk_" + address);
             return migrated;
         }
 
@@ -239,7 +241,7 @@ public final class SecureWalletStorage {
         String legacyValue = legacy.getString("pk_" + address, null);
         if (legacyValue != null) {
             savePrivateKey(context, address, legacyValue);
-            legacy.edit().remove("pk_" + address).apply();
+            if (stored(context, "pk_" + address, legacyValue)) legacy.edit().remove("pk_" + address).apply();
             return legacyValue;
         }
 
@@ -271,6 +273,7 @@ public final class SecureWalletStorage {
         String migrated = migrateFromWeakAes(context, "pub_" + address);
         if (migrated != null) {
             savePublicKey(context, address, migrated);
+            if (stored(context, "pub_" + address, migrated)) dropLegacy(context, LEGACY_ENC_PREFS, "pub_" + address);
             return migrated;
         }
 
@@ -278,7 +281,7 @@ public final class SecureWalletStorage {
         String legacyValue = legacy.getString("pub_" + address, null);
         if (legacyValue != null) {
             savePublicKey(context, address, legacyValue);
-            legacy.edit().remove("pub_" + address).apply();
+            if (stored(context, "pub_" + address, legacyValue)) legacy.edit().remove("pub_" + address).apply();
             return legacyValue;
         }
 
@@ -311,6 +314,65 @@ public final class SecureWalletStorage {
     }
 
     // ═══════════════════════════════════════════════════════════════════════════
+    //  EAGER LEGACY MIGRATION (audit W-02)
+    // ═══════════════════════════════════════════════════════════════════════════
+
+    /** True when the Keystore copy under {@code prefKey} reads back as {@code value}. */
+    private static boolean stored(Context context, String prefKey, String value) {
+        String back = decrypt(getPrefs(context).getString(prefKey, null));
+        return back != null && back.equals(value);
+    }
+
+    private static void dropLegacy(Context context, String prefs, String key) {
+        context.getSharedPreferences(prefs, Context.MODE_PRIVATE).edit().remove(key).apply();
+    }
+
+    /**
+     * Moves every wallet secret still in the old stores (the weak-AES store keyed by a hard-coded string, and the
+     * plain stores) into Keystore storage at once, instead of waiting for each wallet to be opened. An old entry is
+     * deleted only after its Keystore copy reads back identical, so nothing is lost if the Keystore is unavailable;
+     * then it is tried again on the next start. Cheap when there is nothing left.
+     */
+    public static void migrateAllLegacy(Context context) {
+        if (context == null) return;
+        try {
+            SharedPreferences enc = context.getSharedPreferences(LEGACY_ENC_PREFS, Context.MODE_PRIVATE);
+            for (String key : new java.util.ArrayList<>(enc.getAll().keySet())) {
+                String value = migrateFromWeakAes(context, key);
+                if (value == null) continue;
+                if (saveByKey(context, key, value)) dropLegacy(context, LEGACY_ENC_PREFS, key);
+            }
+            SharedPreferences plain = context.getSharedPreferences(LEGACY_KEYS_PREFS, Context.MODE_PRIVATE);
+            for (java.util.Map.Entry<String, ?> e : new java.util.HashMap<>(plain.getAll()).entrySet()) {
+                if (!(e.getValue() instanceof String)) continue;
+                if (saveByKey(context, e.getKey(), (String) e.getValue())) dropLegacy(context, LEGACY_KEYS_PREFS, e.getKey());
+            }
+            // The oldest store kept one phrase with no address; it belongs to the active wallet when that has none yet.
+            SharedPreferences phrase = context.getSharedPreferences(LEGACY_MNEMONIC_PREFS, Context.MODE_PRIVATE);
+            String words = phrase.getString("seed_phrase", phrase.getString("mnemonic", null));
+            String active = com.harvana.app.wallet.WalletManager.getActiveWalletAddress(context);
+            if (words != null && !words.trim().isEmpty() && active != null && !active.isEmpty()
+                    && getPrefs(context).getString("mnemonic_" + active, null) == null
+                    && saveByKey(context, "mnemonic_" + active, words)) {
+                phrase.edit().remove("seed_phrase").remove("mnemonic").apply();
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "Legacy migration will be retried on the next start", e);
+        }
+    }
+
+    /** Saves a legacy "mnemonic_/pk_/pub_" entry into Keystore storage; true only when it reads back identical. */
+    private static boolean saveByKey(Context context, String key, String value) {
+        if (key == null || value == null) return false;
+        if (getPrefs(context).getString(key, null) != null) return stored(context, key, value) || decrypt(getPrefs(context).getString(key, null)) != null;
+        if (!(key.startsWith("mnemonic_") || key.startsWith("pk_") || key.startsWith("pub_"))) return false;
+        String encrypted = encrypt(value);
+        if (encrypted == null) return false;
+        getPrefs(context).edit().putString(key, encrypted).commit();
+        return stored(context, key, value);
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════════
     //  MIGRATION FROM WEAK AES
     // ═══════════════════════════════════════════════════════════════════════════
 
@@ -328,11 +390,7 @@ public final class SecureWalletStorage {
             cipher.init(Cipher.DECRYPT_MODE, oldKey);
             byte[] decoded = Base64.decode(oldEncrypted, Base64.NO_WRAP);
             byte[] decrypted = cipher.doFinal(decoded);
-            String plaintext = new String(decrypted, StandardCharsets.UTF_8);
-
-            oldPrefs.edit().remove(key).apply();
-            Log.i(TAG, "Migrated key from weak storage: " + key);
-            return plaintext;
+            return new String(decrypted, StandardCharsets.UTF_8);
         } catch (Exception e) {
             Log.w(TAG, "Weak-AES migration failed for " + key, e);
             return null;

@@ -1,0 +1,46 @@
+// Harvana Cloud Storage rules (audit F-06, Dec 2026). Written from what the apps upload (utils/ImageHost):
+//   profile_icons/{uid}/…, profile_covers/{uid}/…, learn_hub/{uid}/…   pictures, by that user
+//   group_photos/{groupId}/current.jpg                                  the group's picture, by the group's creator
+//   p2p_proofs/{orderId}/…, p2p_chat/{orderId}/…                        trade proofs and chat pictures/PDFs
+// Files can be fetched by signed-in users but never listed. Everything else is closed. Test: docs/rules-test (npm test). Publish: Firebase console → Storage → Rules.
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() { return request.auth != null; }
+    function picture(maxMb) {
+      return request.resource.size <= maxMb * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+    function pdf() {
+      return request.resource.size <= 8 * 1024 * 1024
+        && request.resource.contentType == 'application/pdf';
+    }
+
+    match /profile_icons/{uid}/{file} {
+      allow get: if signedIn();
+      allow write: if signedIn() && request.auth.uid == uid && picture(5);
+    }
+    match /profile_covers/{uid}/{file} {
+      allow get: if signedIn();
+      allow write: if signedIn() && request.auth.uid == uid && picture(5);
+    }
+    match /learn_hub/{uid}/{file} {
+      allow get: if signedIn();
+      allow write: if signedIn() && request.auth.uid == uid && picture(5);
+    }
+    match /group_photos/{groupId}/{file} {
+      allow get: if signedIn();
+      allow write: if signedIn() && picture(5)
+        && firestore.get(/databases/(default)/documents/GROUPS/$(groupId)).data.creatorId == request.auth.uid;
+    }
+    // Trade files are added, never replaced or deleted from a phone, so a proof cannot be swapped after it was sent.
+    match /p2p_proofs/{orderId}/{file} {
+      allow get: if signedIn();
+      allow create: if signedIn() && resource == null && picture(10);
+    }
+    match /p2p_chat/{orderId}/{file} {
+      allow get: if signedIn();
+      allow create: if signedIn() && resource == null && (picture(10) || pdf());
+    }
+  }
+}

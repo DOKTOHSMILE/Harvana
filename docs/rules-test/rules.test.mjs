@@ -2,7 +2,7 @@ import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebas
 import { readFileSync } from 'node:fs';
 import { doc, getDoc, setDoc, addDoc, collection, getDocs, collectionGroup, query, where } from 'firebase/firestore';
 
-const env = await initializeTestEnvironment({ projectId: 'harvana-rules', firestore: { rules: readFileSync('../firestore.rules', 'utf8'), host: '127.0.0.1', port: 8085 } });
+const env = await initializeTestEnvironment({ projectId: 'harvana-rules', firestore: { rules: readFileSync('firestore.rules', 'utf8'), host: '127.0.0.1', port: 8085 } });
 await env.withSecurityRulesDisabled(async c => {
   const db = c.firestore();
   await setDoc(doc(db, 'MODERATORS/mod1'), { active: true, name: 'Mod' });

@@ -2,6 +2,19 @@
 
 **Standing rule (owner instruction, 1 Oct 2026).** Every change pushed to this repository that an operator has to apply by hand gets a dated entry in this file, in the same commit. That includes a rules publish, a config key, and an app build the phone must install. A code change that cannot go live by itself is unfinished without the entry. The node repository keeps its own steps in `docs/DEPLOYMENT.md`. Do not put those steps here.
 
+## 2 Dec 2026: Storage and Realtime Database rules in the repository (audit F-06)
+
+- `docs/storage.rules`, written from what the app uploads: profile pictures, covers and Learn Hub pictures only by
+  their owner; a group picture only by the group's creator (read from Firestore); trade proofs and trade chat files
+  only added, never replaced. Pictures ≤ 5 MB (trade files ≤ 10 MB, PDFs ≤ 8 MB), checked by content type. Files can
+  be fetched by signed-in users but never listed. Every other path is closed.
+- `docs/database.rules.json`: `userdb/{uid}` is read and written only by that user; everything else is closed.
+- JPEG uploads to Storage now carry `image/jpeg` (`ImageHost.toFirebase`), which the rules check.
+- `docs/rules-test` now runs all three rule files: `npm test` → `ALL 26 PASSED`, `STORAGE 14 PASSED`,
+  `DATABASE 7 PASSED`.
+- Before publishing, compare with the rules now in the console (Storage → Rules, Realtime Database → Rules); anything
+  the console allows that is not listed here should be closed.
+
 ## 2 Dec 2026: old key stores emptied at start (audit W-02); v2 locks without expiry
 
 - **W-02:** at app start (background thread), `SecureWalletStorage.migrateAllLegacy` moves every wallet secret still

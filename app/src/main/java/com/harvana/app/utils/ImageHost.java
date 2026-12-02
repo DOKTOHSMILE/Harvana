@@ -189,7 +189,7 @@ public final class ImageHost {
 
     private static void toFirebase(byte[] jpeg, String folder, boolean fixedName, final Callback cb) {
         final StorageReference ref = FirebaseStorage.getInstance().getReference().child(folder + "/" + (fixedName ? "current" : String.valueOf(System.currentTimeMillis())) + ".jpg");
-        ref.putBytes(jpeg)
+        ref.putBytes(jpeg, new StorageMetadata.Builder().setContentType("image/jpeg").build())   // storage.rules check the type
                 .addOnSuccessListener(t -> ref.getDownloadUrl()
                         // A replaced file keeps its address, so a version is added to make every screen load the new picture.
                         .addOnSuccessListener(u -> cb.onSuccess(fixedName ? u.toString() + (u.toString().contains("?") ? "&" : "?") + "v=" + System.currentTimeMillis() : u.toString()))

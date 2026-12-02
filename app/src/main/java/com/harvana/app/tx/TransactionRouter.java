@@ -247,8 +247,8 @@ public class TransactionRouter {
     }
 
     /** Signs and submits using the EXACT nonce and gas from prepareNativeTransfer()
-     *  - not re-fetched here. Same canonical message construction and
-     *  signing steps as the original single-method flow, unchanged. */
+     *  - not re-fetched here. Signed as a v2 transfer (chain/TransferV2); an older node that refuses v2 gets the
+     *  same transfer signed as v1. */
     public static void executeNativeTransfer(PreparedTransfer prepared, ExecutionCallback callback) {
         TransactionRequest req = prepared.req;
         String senderAddress = req.from;
@@ -264,39 +264,31 @@ public class TransactionRouter {
             }
             byte[] seed = Base64.decode(seedB64, Base64.NO_WRAP);
 
-            // Canonical: from + to + rawAmount + nonce + memo (matches the
-            // server's TransactionPayload.getCanonicalMessage() exactly)
-            String canonical = HarvanaNodeClient.buildCanonicalMessage(
-                    senderAddress, req.to, rawAmount, nonce, req.memo);
-            byte[] sig = Ed25519.sign(seed, canonical.getBytes(StandardCharsets.UTF_8));
-            String signatureB64 = Base64.encodeToString(sig, Base64.NO_WRAP);
-
             String publicKeyB64 = WalletManager.getPublicKey(req.context, senderAddress);
             if (publicKeyB64 == null) {
                 callback.onError("No local public key for " + senderAddress);
                 return;
             }
 
-            HarvanaNodeClient.submitSignedTx(
-                    senderAddress, req.to, rawAmount, estimatedGas,
-                    nonce, signatureB64, publicKeyB64, req.memo,
+            // v2 (audit N-03): chain id, type, asset and tFare cap are signed, every field length-prefixed.
+            long maxFee = com.harvana.app.chain.TransferV2.maxFeeFor(estimatedGas);
+            byte[] v2 = com.harvana.app.chain.TransferV2.signingBytes(senderAddress, req.to, rawAmount, maxFee, nonce, req.memo);
+            String sigV2 = Base64.encodeToString(Ed25519.sign(seed, v2), Base64.NO_WRAP);
+            HarvanaNodeClient.JsonCallback done = accepted(callback);
+            HarvanaNodeClient.submitSignedTxV2(senderAddress, req.to, rawAmount, maxFee, nonce, req.memo, sigV2, publicKeyB64,
                     new HarvanaNodeClient.JsonCallback() {
-                        @Override
-                        public void onSuccess(JSONObject result) {
+                        @Override public void onSuccess(JSONObject result) { done.onSuccess(result); }
+                        @Override public void onError(String error) {
+                            if (!com.harvana.app.chain.TransferV2.notSupported(error)) { done.onError(error); return; }
+                            // An older node: the same transfer as v1 (from + to + rawAmount + nonce + memo).
                             try {
-                                String txHash = result.optString("txHash", "");
-                                String status = result.optString("status", "PENDING");
-                                Log.i(TAG, "Tx accepted by node: " + txHash + " status=" + status);
-                                callback.onSuccess(new ExecutionResult(txHash, status));
+                                String canonical = HarvanaNodeClient.buildCanonicalMessage(senderAddress, req.to, rawAmount, nonce, req.memo);
+                                String sigV1 = Base64.encodeToString(Ed25519.sign(seed, canonical.getBytes(StandardCharsets.UTF_8)), Base64.NO_WRAP);
+                                HarvanaNodeClient.submitSignedTx(senderAddress, req.to, rawAmount, estimatedGas, nonce, sigV1,
+                                        publicKeyB64, req.memo, done);
                             } catch (Exception e) {
-                                callback.onError("Failed to parse node response: " + com.harvana.app.utils.ErrorText.of(e));
+                                done.onError(com.harvana.app.utils.ErrorText.of(e));
                             }
-                        }
-
-                        @Override
-                        public void onError(String error) {
-                            Log.e(TAG, "Node rejected tx: " + error);
-                            callback.onError("Node error: " + error);
                         }
                     });
 
@@ -304,6 +296,28 @@ public class TransactionRouter {
             Log.e(TAG, "Signing failed: " + e.getMessage(), e);
             callback.onError("Signing failed: " + com.harvana.app.utils.ErrorText.of(e));
         }
+    }
+
+    private static HarvanaNodeClient.JsonCallback accepted(ExecutionCallback callback) {
+        return new HarvanaNodeClient.JsonCallback() {
+            @Override
+            public void onSuccess(JSONObject result) {
+                try {
+                    String txHash = result.optString("txHash", "");
+                    String status = result.optString("status", "PENDING");
+                    Log.i(TAG, "Tx accepted by node: " + txHash + " status=" + status);
+                    callback.onSuccess(new ExecutionResult(txHash, status));
+                } catch (Exception e) {
+                    callback.onError("Failed to parse node response: " + com.harvana.app.utils.ErrorText.of(e));
+                }
+            }
+
+            @Override
+            public void onError(String error) {
+                Log.e(TAG, "Node rejected tx: " + error);
+                callback.onError("Node error: " + error);
+            }
+        };
     }
 
     // ── Token transfer ───────────────────────────────────────────────────────

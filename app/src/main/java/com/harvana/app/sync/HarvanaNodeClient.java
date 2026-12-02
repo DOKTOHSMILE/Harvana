@@ -107,6 +107,22 @@ public final class HarvanaNodeClient {
 		}
 	}
 	
+	/** A v2 transfer (audit N-03); the bytes, fee cap and fallback test are in {@link com.harvana.app.chain.TransferV2}. */
+	public static void submitSignedTxV2(String from, String to, long rawAmount, long maxFee, long nonce, String memo,
+	String signatureB64, String publicKeyB64, JsonCallback cb) {
+		try {
+			JSONObject body = new JSONObject()
+				.put("version", 2).put("chainId", com.harvana.app.chain.TransferV2.CHAIN_ID).put("type", "TRANSFER").put("assetId", "HARV")
+				.put("from", from).put("to", to).put("amount", rawAmount).put("maxFee", maxFee).put("gasLimit", 0)
+				.put("nonce", nonce).put("expiry", 0).put("memo", memo == null ? "" : memo).put("payload", "")
+				.put("signature", signatureB64).put("publicKey", publicKeyB64);
+			post("/api/v1/tx/send", body.toString(), cb);
+		} catch (Exception e) {
+			String errorMsg = "The app couldn't prepare this request. Try again.";
+			mainHandler.post(() -> cb.onError(errorMsg));
+		}
+	}
+
 	public static void getTxStatus(String txHash, JsonCallback cb) {
 		get("/api/v1/tx/status/" + txHash, cb);
 	}

@@ -2,6 +2,17 @@
 
 **Standing rule (owner instruction, 1 Oct 2026).** Every change pushed to this repository that an operator has to apply by hand gets a dated entry in this file, in the same commit. That includes a rules publish, a config key, and an app build the phone must install. A code change that cannot go live by itself is unfinished without the entry. The node repository keeps its own steps in `docs/DEPLOYMENT.md`. Do not put those steps here.
 
+## 2 Dec 2026: HARV sends are signed as v2 (audit N-03)
+
+- A HARV send (`tx/TransactionRouter.executeNativeTransfer`) is signed as a v2 transfer (`chain/TransferV2`): the
+  signature covers the chain id `HARVANA-HARV-1`, the type `TRANSFER`, the asset `HARV`, a tFare cap and every field
+  length-prefixed, so no field can be re-read as another and no other chain accepts it. The tFare cap is twice the
+  node's estimate, never above 0.1 HARV; the node charges the real tFare. Expiry is 0, so a phone with a wrong clock is
+  not refused (replays are refused by the node's used-signature set).
+- An older node that answers `UNSUPPORTED_TX_VERSION`, `WRONG_CHAIN_ID`, `UNKNOWN_TX_TYPE` or `V2_VALIDATION_FAILED`
+  gets the same transfer signed as v1, so sending keeps working during the rollout.
+- Test: `TransferV2BytesTest` checks the bytes against the node's own `CanonicalCodec` output.
+
 ## 2 Dec 2026: Firestore rules F-04 and F-05, plus a rules test
 
 - **F-04 `CRASH_LOGS`:** a create needs a signed-in user and may carry only the fields the apps send. Texts and lists

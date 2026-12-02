@@ -2,6 +2,11 @@
 
 **Standing rule (owner instruction, 1 Oct 2026).** Every change pushed to this repository that an operator has to apply by hand gets a dated entry in this file, in the same commit. That includes a rules publish, a config key, and an app build the phone must install. A code change that cannot go live by itself is unfinished without the entry. The node repository keeps its own steps in `docs/DEPLOYMENT.md`. Do not put those steps here.
 
+## 2 Dec 2026: one picture on Me
+
+- The top bar's picture is hidden while Me is open; Me's own header already shows the person's picture and name.
+  Other tabs keep the top-bar picture.
+
 ## 2 Dec 2026: amounts convert to raw units exactly (audit Q-02)
 
 - `HarvanaNodeClient.toRawUnits` (what every HARV send signs) now converts the amount's decimal form exactly

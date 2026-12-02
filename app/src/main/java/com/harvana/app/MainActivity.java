@@ -481,6 +481,8 @@ public class MainActivity extends AppCompatActivity {
 	private Fragment _asset = new AssetFragmentActivity();
 	private Fragment _me = new MeFragment();
 	private Fragment _activeFragment = _home;
+	/** The person's picture in the top bar; hidden on Me, which shows the same picture in its own header. */
+	private View _toolbarAvatar;
 	private static final int RC_SCAN_TO_SEND = 4105;
 	
 	private void setupCustomActionBar() {
@@ -523,6 +525,8 @@ public class MainActivity extends AppCompatActivity {
 		_setToolbarInitialAvatar("", "", logoView);
 		avatarCard.addView(logoView);
 		toolbarContainer.addView(avatarCard);
+		_toolbarAvatar = avatarCard;
+		avatarCard.setVisibility(_activeFragment == _me ? View.GONE : View.VISIBLE);
 		
 		// 3. Text Setup
 		LinearLayout textContainer = new LinearLayout(this);
@@ -659,6 +663,7 @@ public class MainActivity extends AppCompatActivity {
 
 	private void _applyHomeChrome() {
 		boolean home = _activeFragment == _home;
+		if (_toolbarAvatar != null) _toolbarAvatar.setVisibility(_activeFragment == _me ? View.GONE : View.VISIBLE);
 		if (_app_bar != null) {
 			_app_bar.setVisibility(home ? View.GONE : View.VISIBLE);
 			ViewGroup.LayoutParams barLp = _app_bar.getLayoutParams();

@@ -235,6 +235,15 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // "My memberships" and "my join requests" (collectionGroup queries in GroupFirestoreManager): a person reads
+    // only their own rows across groups. The query filters on the same field, so Firestore can prove it.
+    match /{path=**}/members/{memberUid} {
+      allow read: if signedIn() && resource.data.memberUid == request.auth.uid;
+    }
+    match /{path=**}/joinRequests/{requesterUid} {
+      allow read: if signedIn() && resource.data.requesterUid == request.auth.uid;
+    }
+
     match /GROUPS/{groupId} {
       allow read: if signedIn();
       allow create: if signedIn()
@@ -250,8 +259,12 @@ service cloud.firestore {
         allow create, update, delete: if isGroupCreator(groupId);
       }
 
+      // Audit F-05: a group's member list and join requests are no longer readable by every user. The person
+      // themself, the creator and active members read them; a group marked visibility 'Public' keeps its member
+      // list open for discovery.
       match /members/{memberUid} {
-        allow read: if signedIn();
+        allow read: if signedIn() && (isSelf(memberUid) || isCreatorOrMember(groupId)
+          || groupDoc(groupId).get('visibility', 'Private') == 'Public');
         allow create: if signedIn()
           && request.resource.data.status == 'ACTIVE'
           && (
@@ -271,7 +284,7 @@ service cloud.firestore {
       }
 
       match /joinRequests/{requesterUid} {
-        allow read: if signedIn();
+        allow read: if signedIn() && (isSelf(requesterUid) || isCreatorOrMember(groupId));
         allow create: if isSelf(requesterUid)
           && groupDoc(groupId).get('status', 'Active') != 'Closed'
           && request.resource.data.status == 'PENDING';
@@ -742,19 +755,26 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // CRASH_LOGS: written by every Harvana app (wallet, miner, node) when an uncaught
-    // exception is caught. The original `if true` rule let any client read or rewrite
-    // every other user's crash data, and let a buggy or hostile client fill the
-    // collection. A crash report must now carry the canonical fields the wallet's
-    // CrashReportManager writes (kind, severity, status, fixed, timestamp, app) and
-    // the two largest fields are capped. Reads, updates and deletes are moderator-only.
+    // CRASH_LOGS: crash and startup-check reports from the apps (the node writes with Admin credentials and is not
+    // bound by these rules). Audit F-04 (Dec 2026): a create needs a signed-in user, may carry only the fields the
+    // apps send, and every text and list is capped, so one document stays small and anonymous clients cannot write.
+    // Crashes before sign-in still reach the node over HTTPS. Reads, updates and deletes are moderator-only.
+    function shortText(d, k, n) {
+      return !(k in d) || (d[k] is string && d[k].size() <= n);
+    }
+    function shortList(d, k) {
+      return !(k in d) || (d[k] is list && d[k].size() <= 50);
+    }
     match /CRASH_LOGS/{logId} {
-      allow create: if
-        request.resource.data.kind is string
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['app', 'appName', 'version', 'versionCode', 'kind', 'severity',
+             'screen', 'where', 'meaning', 'advice', 'message', 'stack', 'device', 'androidVersion', 'timestamp',
+             'status', 'fixed', 'passed', 'warnings', 'failed', 'uid'])
+        && request.resource.data.kind is string
         && request.resource.data.kind.size() > 0
         && request.resource.data.kind.size() <= 32
         && request.resource.data.severity is string
-        && request.resource.data.severity in ['CRITICAL', 'ERROR', 'WARNING', 'INFO']
+        && request.resource.data.severity in ['CRITICAL', 'ERROR', 'WARNING', 'INFO', 'OK']
         && request.resource.data.status == 'OPEN'
         && request.resource.data.fixed == false
         && request.resource.data.timestamp is number
@@ -762,12 +782,20 @@ service cloud.firestore {
         && request.resource.data.app is string
         && request.resource.data.app.size() > 0
         && request.resource.data.app.size() <= 32
-        && (!('message' in request.resource.data)
-            || (request.resource.data.message is string
-                && request.resource.data.message.size() <= 2000))
-        && (!('stack' in request.resource.data)
-            || (request.resource.data.stack is string
-                && request.resource.data.stack.size() <= 8000));
+        && (!('uid' in request.resource.data) || request.resource.data.uid == request.auth.uid)
+        && shortText(request.resource.data, 'appName', 64)
+        && shortText(request.resource.data, 'version', 32)
+        && shortText(request.resource.data, 'screen', 120)
+        && shortText(request.resource.data, 'where', 120)
+        && shortText(request.resource.data, 'meaning', 500)
+        && shortText(request.resource.data, 'advice', 500)
+        && shortText(request.resource.data, 'message', 2000)
+        && shortText(request.resource.data, 'stack', 8000)
+        && shortText(request.resource.data, 'device', 120)
+        && shortText(request.resource.data, 'androidVersion', 64)
+        && shortList(request.resource.data, 'passed')
+        && shortList(request.resource.data, 'warnings')
+        && shortList(request.resource.data, 'failed');
       allow read, update, delete: if isModerator(request.auth.uid);
     }
 

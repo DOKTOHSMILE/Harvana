@@ -2,6 +2,18 @@
 
 **Standing rule (owner instruction, 1 Oct 2026).** Every change pushed to this repository that an operator has to apply by hand gets a dated entry in this file, in the same commit. That includes a rules publish, a config key, and an app build the phone must install. A code change that cannot go live by itself is unfinished without the entry. The node repository keeps its own steps in `docs/DEPLOYMENT.md`. Do not put those steps here.
 
+## 2 Dec 2026: Firestore rules F-04 and F-05, plus a rules test
+
+- **F-04 `CRASH_LOGS`:** a create needs a signed-in user and may carry only the fields the apps send. Texts and lists
+  are capped, and a `uid`, if given, must be the writer's. The startup check's `OK` severity is accepted (it was
+  refused before). Crashes before sign-in still reach the node over HTTPS.
+- **F-05 groups:** a group's `members` and `joinRequests` are readable by the person themself, the creator and active
+  members; a group with `visibility: 'Public'` keeps its member list open. New `{path=**}` rules let "my memberships"
+  and "my join requests" (collection-group queries) read only the caller's own rows. Before, these queries had no
+  rule and were refused.
+- **`docs/rules-test/`:** 26 checks of these rules and of F-01–F-03, run in the Firestore emulator:
+  `cd docs/rules-test && npm install && npm test` → `ALL 26 PASSED`.
+
 ## 2 Dec 2026: audit fixes W-04 and W-05
 
 - **W-04:** crash reports are saved only in app-private storage (`files/CrashLogs`), no longer in the shared Download

@@ -73,7 +73,19 @@ public final class CircleSnapshot {
         } else if (isMember && active && ("ACTIVE".equals(ms) || "LATE".equals(ms))) {
             s.actions.add(new GroupAction(GroupAction.CONTRIBUTE, "Pay " + money(contribution, coin), true));
         } else if (isMember && "COMPLETED".equals(s.state)) {
-            s.actions.add(new GroupAction(GroupAction.WITHDRAW_BOND, "Withdraw bond", true));
+            // The node (CircleEngine._withdrawCircleBondAtomic) releases a bond only to a COMPLETED member with bond left,
+            // once bondReleaseEligibleTimestamp has passed. Anything else it rejects, so it is not offered.
+            long matureAt = lng(circle, "bondReleaseEligibleTimestamp");
+            if ("WITHDRAWN".equals(ms) || lng(member, "bondRemainingRaw") <= 0) {
+                s.actions.add(GroupAction.closed("Bond withdrawn"));
+            } else if (!"COMPLETED".equals(ms)) {
+                s.actions.add(GroupAction.closed("No bond to withdraw"));
+            } else if (matureAt > System.currentTimeMillis()) {
+                s.actions.add(GroupAction.closed("Bond release: " + java.text.DateFormat.getDateTimeInstance(
+                        java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(new java.util.Date(matureAt))));
+            } else {
+                s.actions.add(new GroupAction(GroupAction.WITHDRAW_BOND, "Withdraw bond", true));
+            }
         } else if (isMember && "ABORTED".equals(s.state) && !"ABORTED".equals(ms) && lng(member, "bondRemainingRaw") > 0) {
             // The circle never filled and the bond refund has not arrived: ask the network to send it again.
             s.actions.add(new GroupAction(GroupAction.WITHDRAW_BOND, "Get my bond back", true));

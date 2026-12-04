@@ -38,10 +38,6 @@ public final class GroupOnChainGate {
             public void onSuccess(JSONObject json) {
                 String status = json.optString("status", json.optString("state", ""));
                 long height = json.optLong("blockHeight", json.optLong("height", -1L));
-                if (isConfirmed(status) && height >= 0) {
-                    if (cb != null) cb.onConfirmed(hash, height);
-                    return;
-                }
                 if (isConfirmed(status)) {
                     if (cb != null) cb.onConfirmed(hash, height);
                     return;
@@ -62,7 +58,7 @@ public final class GroupOnChainGate {
 
     public static boolean isConfirmed(String status) {
         if (status == null) return false;
-        String s = status.trim().toUpperCase();
+        String s = status.trim().toUpperCase(java.util.Locale.US);
         return "CONFIRMED".equals(s) || "MINED".equals(s) || "INCLUDED".equals(s);
     }
 }

@@ -75,57 +75,68 @@ public final class JoinRequestManager {
                     if (cb != null) cb.onError("This circle adds a member only when they sign its terms. Approving the request does not put them on the network.");
                     return;
                 }
-                int currentCount = 0;
-                Object countObj = groupData != null ? groupData.get("membersCount") : null;
-                if (countObj instanceof Number) {
-                    currentCount = ((Number) countObj).intValue();
-                }
-                final int resolvedSlot = requestedSlot > 0 ? requestedSlot : (currentCount + 1);
-                final int newCount = currentCount + 1;
-
-                Map<String, Object> patch = new HashMap<>();
-                patch.put("status", "APPROVED");
-                long now = System.currentTimeMillis();
-                patch.put("reviewedAt", now);
-                patch.put("resolvedAt", now);
-                patch.put("resolvedBy", currentUidOr(requesterUid));
-
-                mgr.updateJoinRequestFields(groupId, reqId, patch, new GroupFirestoreManager.SimpleCallback() {
-                    @Override
-                    public void onSuccess() {
-                        admitCarryingContract(ctx, mgr, groupId, requesterUid, resolvedSlot, newCount, cb);
+                final int limit = MemberSlots.limitOf(groupData);
+                mgr.getJoinRequest(groupId, reqId, new GroupFirestoreManager.DocCallback() {
+                    @Override public void onSuccess(Map<String, Object> req) {
+                        String st = req == null || req.get("status") == null ? "PENDING" : String.valueOf(req.get("status"));
+                        if (!"PENDING".equalsIgnoreCase(st)) {
+                            if (cb != null) cb.onError("This request is already " + st.toLowerCase(java.util.Locale.US) + ".");
+                            return;
+                        }
+                        mgr.getMembers(groupId, new GroupFirestoreManager.ListCallback() {
+                            @Override public void onSuccess(java.util.List<Map<String, Object>> roster) {
+                                if (MemberSlots.isFull(roster, limit)) {
+                                    if (cb != null) cb.onError("The group is full.");
+                                    return;
+                                }
+                                boolean already = false;
+                                if (roster != null) for (Map<String, Object> m : roster) {
+                                    if (m != null && requesterUid.equals(String.valueOf(m.get("memberUid")))
+                                            && "ACTIVE".equalsIgnoreCase(String.valueOf(m.get("status")))) already = true;
+                                }
+                                if (already) {
+                                    if (cb != null) cb.onError("This person is already a member.");
+                                    return;
+                                }
+                                int slot = MemberSlots.nextFreeSlot(roster);   // never a caller-counted slot: a member who left leaves a gap that counting would repeat
+                                approveWithSlot(ctx, mgr, groupId, reqId, requesterUid, slot, MemberSlots.activeCount(roster) + 1, cb);
+                            }
+                            @Override public void onError(String error) {
+                                if (cb != null) cb.onError("Could not read the member list: " + error);
+                            }
+                        });
                     }
-
-                    @Override
-                    public void onError(String error) {
-                        if (cb != null) cb.onError("Update request failed: " + error);
+                    @Override public void onError(String error) {
+                        if (cb != null) cb.onError("Could not read the request: " + error);
                     }
                 });
             }
 
             @Override
             public void onError(String error) {
-                // Fallback: still try to admit with the supplied slot
-                Log.w(TAG, "Could not load group for membersCount: " + error);
-                int fallbackSlot = requestedSlot > 0 ? requestedSlot : 1;
-                Map<String, Object> patch = new HashMap<>();
-                patch.put("status", "APPROVED");
-                long now = System.currentTimeMillis();
-                patch.put("reviewedAt", now);
-                patch.put("resolvedAt", now);
-                patch.put("resolvedBy", currentUidOr(requesterUid));
+                if (cb != null) cb.onError("Could not read the group: " + error);
+            }
+        });
+    }
 
-                mgr.updateJoinRequestFields(groupId, reqId, patch, new GroupFirestoreManager.SimpleCallback() {
-                    @Override
-                    public void onSuccess() {
-                        admitCarryingContract(ctx, mgr, groupId, requesterUid, fallbackSlot, fallbackSlot, cb);
-                    }
+    private static void approveWithSlot(Context ctx, GroupFirestoreManager mgr, String groupId, String reqId,
+                                        String requesterUid, int resolvedSlot, int newCount, Callback cb) {
+        Map<String, Object> patch = new HashMap<>();
+        patch.put("status", "APPROVED");
+        long now = System.currentTimeMillis();
+        patch.put("reviewedAt", now);
+        patch.put("resolvedAt", now);
+        patch.put("resolvedBy", currentUidOr(requesterUid));
 
-                    @Override
-                    public void onError(String err) {
-                        if (cb != null) cb.onError("Update request failed: " + err);
-                    }
-                });
+        mgr.updateJoinRequestFields(groupId, reqId, patch, new GroupFirestoreManager.SimpleCallback() {
+            @Override
+            public void onSuccess() {
+                admitCarryingContract(ctx, mgr, groupId, requesterUid, resolvedSlot, newCount, cb);
+            }
+
+            @Override
+            public void onError(String error) {
+                if (cb != null) cb.onError("Update request failed: " + error);
             }
         });
     }
@@ -330,7 +341,7 @@ public final class JoinRequestManager {
     /** OPEN (settings) and NONE (create-group wizard) both mean no approval gate. */
     public static boolean isOpenJoin(String method) {
         if (method == null) return false;
-        String m = method.trim().toUpperCase();
+        String m = method.trim().toUpperCase(java.util.Locale.US);
         return "OPEN".equals(m) || "NONE".equals(m);
     }
 

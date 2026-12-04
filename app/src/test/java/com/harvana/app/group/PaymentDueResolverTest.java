@@ -158,4 +158,19 @@ public class PaymentDueResolverTest {
         assertEquals(at(2026, 9, 1, 0), PaymentDueResolver.periodStartMs("Monthly", at(2026, 9, 30, 12), UTC));
         assertEquals(at(2026, 9, 30, 0), PaymentDueResolver.periodStartMs("Daily", at(2026, 9, 30, 12), UTC));
     }
+
+    @Test public void aFixedDailyDepositCountsAsPaidToday() {
+        Map<String, Object> g = group("Fixed Contribution", "Daily", 0);
+        g.put("contributionAmount", 5.0);
+        long now = at(2026, 10, 14, 15);
+        Map<String, Object> p = pay("me", "PENDING", 0, at(2026, 10, 14, 9));
+        p.put("type", "FIXED_DAILY");
+        List<Map<String, Object>> pays = new ArrayList<>();
+        PaymentDueResolver.Result before = PaymentDueResolver.resolve(g, members("me"), pays, "me", now, UTC);
+        assertEquals(PaymentDueResolver.Action.PAY, before.action);
+        pays.add(p);
+        PaymentDueResolver.Result after = PaymentDueResolver.resolve(g, members("me"), pays, "me", now, UTC);
+        assertEquals(PaymentDueResolver.Action.NONE, after.action);
+        assertEquals("Confirming", after.badge);
+    }
 }

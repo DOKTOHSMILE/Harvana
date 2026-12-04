@@ -96,7 +96,7 @@ public final class GroupClosePolicy {
         }
 
         // On the network.
-        String state = f.nodeState == null ? "" : f.nodeState.toUpperCase();
+        String state = f.nodeState == null ? "" : f.nodeState.toUpperCase(java.util.Locale.US);
         if (state.isEmpty()) {
             d.reasons.add("We couldn't check the group's state on the network.");
             d.nextSteps.add("Check your connection and try again.");

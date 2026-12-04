@@ -41,11 +41,7 @@ public class MembersFragmentLogic {
             @Override
             public void onSuccess(List<Map<String, Object>> items) {
                 List<Map<String, Object>> list = items != null ? items : new ArrayList<>();
-                if (recycler.getHandler() != null) {
-                    recycler.post(() -> bindList(recycler, countView, emptyView, list, cardLayoutId));
-                } else {
-                    bindList(recycler, countView, emptyView, list, cardLayoutId);
-                }
+                recycler.post(() -> bindList(recycler, countView, emptyView, list, cardLayoutId));
             }
             @Override public void onError(String error) {}
         });
@@ -97,10 +93,10 @@ public class MembersFragmentLogic {
             if (h.slot != null) h.slot.setText(slot > 0 ? "Slot " + slot : "—");
             if (h.status != null) h.status.setText(status);
             if (h.initials != null) {
-                h.initials.setText(name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase(Locale.US));
+                h.initials.setText(name.isEmpty() ? "?" : new String(Character.toChars(name.codePointAt(0))).toUpperCase(Locale.US));
             }
             if (h.role != null) {
-                boolean show = "admin".equalsIgnoreCase(role) || uid.equals(adminUid);
+                boolean show = "admin".equalsIgnoreCase(role) || (!adminUid.isEmpty() && uid.equals(adminUid));
                 h.role.setVisibility(show ? View.VISIBLE : View.GONE);
             }
         }

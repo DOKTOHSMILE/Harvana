@@ -489,57 +489,16 @@ public final class GroupLoanManager {
             }
             @Override public void onIdentity(GroupIdentity id) {
                 if (id.onChain()) {
-                    recordRepaymentOnChain(context, id, groupId, loanId, fromMemberWallet, amountHarv, callback);
+                    // This path runs AFTER the caller already sent coins to the group wallet. Asking the node to repay
+                    // as well would take the money a second time; network loans are repaid with
+                    // sync.NodeGroupClient.repayLoan from the Loans tab, never through here.
+                    callback.onError("This group's loans are repaid on the network.");
                 } else {
                     recordRepaymentLegacy(context, groupId, loanId, fromMemberWallet, groupWalletAddress,
                             amountHarv, txRef, markFullyRepaid, callback);
                 }
             }
         });
-    }
-
-    /** On-chain repay: sign and submit to the node, then mirror the result into Firestore for the legacy UI. */
-    private static void recordRepaymentOnChain(Context context, GroupIdentity id, String groupId,
-                                              String loanId, String fromMemberWallet,
-                                              double amountHarv, Callback callback) {
-        long amountRaw = com.harvana.app.wallet.BalanceFormatter.harvToRaw(amountHarv);
-        com.harvana.app.chain.NodeGroupClient.genLoanRepay(context, fromMemberWallet, id.protocolId(), loanId, amountRaw,
-                new com.harvana.app.chain.NodeGroupClient.SignCallback() {
-                    @Override public void onSuccess(org.json.JSONObject resp) {
-                        // Mirror to Firestore so the overview / loans tab (which still reads
-                        // from Firestore) sees the repayment. The node is the source of
-                        // truth; this is a presentation copy.
-                        try {
-                            Context appContext = context.getApplicationContext();
-                            long now = System.currentTimeMillis();
-                            java.util.Map<String, Object> payment = new java.util.HashMap<>();
-                            payment.put("type", "LOAN_REPAY");
-                            payment.put("status", "CONFIRMED");
-                            payment.put("loanId", loanId);
-                            payment.put("from", fromMemberWallet);
-                            payment.put("amountHarv", amountHarv);
-                            payment.put("amountRaw", amountRaw);
-                            payment.put("source", "node");
-                            payment.put("nodeTxHash", resp.optString("txHash", ""));
-                            payment.put("timestamp", now);
-                            payment.put("confirmedAt", now);
-                            GroupFirestoreManager.getInstance(appContext)
-                                    .addPayment(groupId, payment, new GroupFirestoreManager.IdCallback() {
-                                        @Override public void onSuccess(String id) { callback.onSuccess("Repayment accepted by the network."); }
-                                        @Override public void onError(String error) {
-                                            // The repayment is on the node; Firestore mirror failed
-                                            // but the user's money already moved. Tell them anyway.
-                                            callback.onSuccess("Repayment accepted by the network (local mirror failed: " + error + ").");
-                                        }
-                                    });
-                        } catch (Exception e) {
-                            callback.onSuccess("Repayment accepted by the network.");
-                        }
-                    }
-                    @Override public void onError(String error) {
-                        callback.onError(error);
-                    }
-                });
     }
 
     /** Legacy Firestore-only repay: kept verbatim from the previous implementation. */

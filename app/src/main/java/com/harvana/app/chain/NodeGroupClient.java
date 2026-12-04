@@ -54,7 +54,7 @@ import java.nio.charset.StandardCharsets;
  *               /fixed/request-milestone, /fixed/milestone-vote,
  *               /fixed/request-grant, /fixed/grant-vote, /fixed/close,
  *               /fixed/new-goal, /fixed/dissolve-vote</li>
- *   <li>GenLoan: /genloan/request, /genloan/repay, /genloan/guardian-signature</li>
+ *   <li>GenLoan: /genloan/request, /genloan/repay, /genloan/stage-guardian-signature</li>
  *   <li>Staking: /staking/delegate, /staking/undelegate, /staking/claim</li>
  *   <li>Identity: /identity/link, /identity/resolve, /identity/recover</li>
  * </ul>
@@ -343,7 +343,7 @@ public final class NodeGroupClient {
         _signed(ctx, borrowerAddress, fields -> GroupCanonical.fromFields("genLoanRepay", fields),
                 new Object[]{groupId, loanId, borrowerAddress, amountRaw, 0L},
                 "/api/v1/genloan/repay",
-                _json(borrowerAddress, null, null, null, groupId, amountRaw, null, 0L, null, 0L, null, null, null, null, null),
+                _genLoanBody(groupId, loanId, "borrowerAddress", borrowerAddress, amountRaw),
                 cb);
     }
 
@@ -357,8 +357,8 @@ public final class NodeGroupClient {
                                                 String groupId, String loanId, SignCallback cb) {
         _signedNoNonce(ctx, guardianAddress, fields -> GroupCanonical.fromFields("genLoanGuardianSignature", fields),
                 new Object[]{groupId, loanId},
-                "/api/v1/genloan/guardian-signature",
-                _json(guardianAddress, null, null, null, groupId, 0L, null, 0L, null, 0L, null, null, null, null, null),
+                "/api/v1/genloan/stage-guardian-signature",
+                _genLoanBody(groupId, loanId, null, null, null),
                 cb);
     }
 
@@ -443,8 +443,14 @@ public final class NodeGroupClient {
                 java.util.Arrays.fill(seed, (byte) 0);
             }
             String sigB64 = android.util.Base64.encodeToString(sig, android.util.Base64.NO_WRAP);
-            body.put("signature", sigB64);
-            body.put("publicKey", pubB64);
+            if (path.endsWith("/stage-guardian-signature")) {
+                // GenLoanGuardianSignatureRequest names its fields guardianPublicKey / guardianSignature.
+                body.put("guardianSignature", sigB64);
+                body.put("guardianPublicKey", pubB64);
+            } else {
+                body.put("signature", sigB64);
+                body.put("publicKey", pubB64);
+            }
             if (putNonce) body.put("nonce", nonce);
             com.harvana.app.sync.HarvanaNodeClient.nodePost(path, body.toString(),
                     new com.harvana.app.sync.HarvanaNodeClient.JsonCallback() {
@@ -454,6 +460,19 @@ public final class NodeGroupClient {
         } catch (Exception e) {
             _postOnMain(cb, "Sign failed: " + e.getMessage());
         }
+    }
+
+    /** Body for the GenLoan endpoints, field for field as the node's GenLoan*Request models read it. */
+    private static org.json.JSONObject _genLoanBody(String groupId, String loanId, String addressField,
+                                                    String address, Long amountRaw) {
+        org.json.JSONObject j = new org.json.JSONObject();
+        try {
+            j.put("groupId", groupId);
+            j.put("loanId", loanId);
+            if (addressField != null && address != null) j.put(addressField, address);
+            if (amountRaw != null) j.put("amountRaw", amountRaw);
+        } catch (Exception e) { /* never happens for JSONObject.put on a fresh object */ }
+        return j;
     }
 
     /** Functional interface that builds the canonical message from the fields array. */

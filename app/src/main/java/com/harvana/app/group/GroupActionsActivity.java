@@ -806,7 +806,7 @@ public class GroupActionsActivity extends AppCompatActivity {
         name.setText("Goal " + (num(group, "goalNumber") > 0 ? num(group, "goalNumber") + 1 : 2));
         final EditText target = box.findViewById(R.id.et_new_goal_target);
         long old = num(group, "targetGoalAmountRaw");
-        if (old > 0) target.setText(String.valueOf(old / 100_000_000.0).replaceAll("\\.0$", ""));
+        if (old > 0) target.setText(String.valueOf(com.harvana.app.engine.Amounts.human(old, com.harvana.app.engine.Amounts.assetOf(group))).replaceAll("\\.0$", ""));
         new com.harvana.app.ui.SheetDialog.Builder(this).setTitle("Start a new goal").setView(box).setNegativeButton("Cancel", null)
             .setPositiveButton("Continue", (d, w) -> {
                 final String n = name.getText().toString().trim();

@@ -379,6 +379,10 @@ public class GroupLoansFragmentActivity extends Fragment {
 					loan.put("status", json.optString("status", _safe(loan, "status", "")));
 					if (json.has("principalRaw")) loan.put("principalRaw", json.optLong("principalRaw"));
 					if (json.has("repaidRaw")) loan.put("repaidRaw", json.optLong("repaidRaw"));
+					// What the node needs to work out interest (GenLoanEngine): without these the screen could only show principal.
+					if (json.has("dailyRateBps")) loan.put("dailyRateBps", json.optLong("dailyRateBps"));
+					if (json.has("disbursedTimestamp")) loan.put("disbursedTimestamp", json.optLong("disbursedTimestamp"));
+					if (json.has("dueTimestamp")) loan.put("dueTimestamp", json.optLong("dueTimestamp"));
 					loan.put("source", "node");
 					if (left.decrementAndGet() == 0) _renderLoansWithPayments(loans, payments);
 				}
@@ -467,10 +471,10 @@ public class GroupLoansFragmentActivity extends Fragment {
 				double fromDoc = _num(loan, "repaidAmountHarv");
 				double fromLedger = !fromNode && repaidByLoan.containsKey(loanId) ? repaidByLoan.get(loanId) : 0;
 				double repaidSoFar = fromNode && loan.get("repaidRaw") instanceof Number
-						? com.harvana.app.wallet.BalanceFormatter.rawToHarv(((Number) loan.get("repaidRaw")).longValue())
+						? com.harvana.app.engine.Amounts.human(((Number) loan.get("repaidRaw")).longValue(), groupCoin)
 						: Math.max(fromDoc, fromLedger);
 				if (fromNode && loan.get("principalRaw") instanceof Number) {
-					row.put("principalHarv", com.harvana.app.wallet.BalanceFormatter.rawToHarv(((Number) loan.get("principalRaw")).longValue()));
+					row.put("principalHarv", com.harvana.app.engine.Amounts.human(((Number) loan.get("principalRaw")).longValue(), groupCoin));
 				}
 				row.put("repaidAmountHarv", repaidSoFar);
 				loanRows.add(row);
@@ -831,7 +835,7 @@ public class GroupLoansFragmentActivity extends Fragment {
 			final com.harvana.app.group.TransactionProgressSheet progress =
 					com.harvana.app.group.TransactionProgressSheet.show(getActivity(), "Repaying on the network", amountHarv);
 			progress.advanceTo(2);
-			long raw = com.harvana.app.wallet.BalanceFormatter.harvToRaw(amountHarv);
+			long raw = com.harvana.app.engine.Amounts.toRaw(amountHarv, groupCoin);   // hNGN/hUSD are 1e6, HARV 1e8
 			com.harvana.app.sync.NodeGroupClient.repayLoan(getContext(), fromWallet, protocolId, loanId, raw,
 					new com.harvana.app.sync.NodeGroupClient.Callback() {
 						@Override public void onSuccess(org.json.JSONObject json) {
@@ -981,6 +985,10 @@ public class GroupLoansFragmentActivity extends Fragment {
 					}
 				} else if (fromNode && "PENDING_APPROVAL".equalsIgnoreCase(status)) {
 					h.meta.setText("Released only after enough guardians sign. A group admin cannot pay this out.");
+				} else if (fromNode && ("ACTIVE".equalsIgnoreCase(status) || "LATE".equalsIgnoreCase(status))) {
+					double owed = com.harvana.app.engine.Amounts.human(
+							com.harvana.app.engine.NodeLoanMath.owedRaw(loan, System.currentTimeMillis()), groupCoin);
+					h.meta.setText("Due: " + _formatUIBalance(owed) + " · paid " + _formatUIBalance(repaidSoFar));
 				} else if (fromNode) {
 					h.meta.setText("Paid " + _formatUIBalance(repaidSoFar) + " of " + _formatUIBalance(principal));
 				} else {
@@ -1026,7 +1034,10 @@ public class GroupLoansFragmentActivity extends Fragment {
 			} else if (isMyActiveLoan) {
 				double remaining;
 				if (fromNode) {
-					remaining = Math.max(0, principal - repaidSoFar);
+					// Principal + interest to the millisecond, as the node charges it, plus the time a repayment takes to confirm.
+					// principal - repaid left every loan short by its interest, so it never reached REPAID and went LATE.
+					remaining = com.harvana.app.engine.Amounts.human(
+							com.harvana.app.engine.NodeLoanMath.payoffRaw(loan, System.currentTimeMillis()), groupCoin);
 				} else {
 					double accrued = com.harvana.app.group.GroupLoanManager.computeAccruedTotalDue(
 					fPrincipal, fInterestRate, fInterestPeriod, fDisbursedAt);

@@ -1232,7 +1232,9 @@ public class GroupMembersFragmentActivity extends Fragment {
 						Long p = nodePaid.get(w.toLowerCase(Locale.US));
 						if (p != null) paid = (paid == null ? 0L : paid) + p;
 					}
-					if (h.contributions != null && paid != null) h.contributions.setText(com.harvana.app.wallet.BalanceFormatter.smart(paid / 100_000_000.0));
+					if (h.contributions != null && paid != null) h.contributions.setText(com.harvana.app.engine.Amounts.assetOf(lastGroupData).isEmpty()
+							? com.harvana.app.wallet.BalanceFormatter.smart(paid / 100_000_000.0)
+							: com.harvana.app.engine.Amounts.money(paid, com.harvana.app.engine.Amounts.assetOf(lastGroupData)));
 					_fetchBalance(memberWallet, h.balance);
 				} else {
 					h.wallet.setText("No wallet");

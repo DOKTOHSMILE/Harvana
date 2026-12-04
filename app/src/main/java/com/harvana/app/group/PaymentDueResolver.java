@@ -169,7 +169,8 @@ public final class PaymentDueResolver {
             if (p == null) continue;
             if (!uid.equals(str(p.get("memberUid")))) continue;
             String type = str(p.get("type"));
-            if (!type.isEmpty() && !"CONTRIBUTION".equalsIgnoreCase(type)) continue;
+            // Fixed (day-grid) groups record their deposits as FIXED_DAILY; both kinds meet the obligation.
+            if (!type.isEmpty() && !"CONTRIBUTION".equalsIgnoreCase(type) && !"FIXED_DAILY".equalsIgnoreCase(type)) continue;
             boolean inCycle;
             if (bySlot && p.get("slot") instanceof Number) {
                 inCycle = ((Number) p.get("slot")).intValue() == slot;
@@ -209,6 +210,9 @@ public final class PaymentDueResolver {
                 c.set(Calendar.DAY_OF_YEAR, 1);
                 break;
             case "WEEKLY":
+            case "BIWEEKLY":
+            case "BI-WEEKLY":
+            case "FORTNIGHTLY":
             default: {
                 // week starts Monday
                 int dow = c.get(Calendar.DAY_OF_WEEK);

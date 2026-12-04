@@ -36,12 +36,16 @@ public final class GroupLoanManager {
         void onError(String error);
     }
 
+    /** Loans being disbursed right now, so a double tap cannot move the money twice. */
+    private static final java.util.Set<String> IN_FLIGHT =
+            java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
+
     private GroupLoanManager() {}
 
     // ── Interest accrual ─────────────────────────────────────────────────
 
     private static long periodMillis(String period) {
-        String p = period != null ? period.toUpperCase() : "MONTHLY";
+        String p = period != null ? period.toUpperCase(java.util.Locale.US) : "MONTHLY";
         switch (p) {
             case "DAILY":    return 24L * 60 * 60 * 1000;
             case "ANNUALLY": return 365L * 24 * 60 * 60 * 1000;
@@ -168,7 +172,7 @@ public final class GroupLoanManager {
 
         String uid = currentUid();
         String period = (interestPeriod != null && !interestPeriod.trim().isEmpty())
-                ? interestPeriod.trim().toUpperCase() : "MONTHLY";
+                ? interestPeriod.trim().toUpperCase(java.util.Locale.US) : "MONTHLY";
 
         Map<String, Object> loan = new HashMap<>();
         loan.put("status", "PENDING");
@@ -202,7 +206,8 @@ public final class GroupLoanManager {
                                 payload.put("principalHarv", principalHarv);
                                 payload.put("interestRatePercent", interestRatePercent);
                                 payload.put("interestPeriod", period);
-                                payload.put("note", note);
+                                payload.put("note", note != null ? note : "");
+                                payload.put("termDays", LoanInterest.clampDays(termDays));
                                 com.harvana.app.offline.OfflineActionQueue.enqueue(context, "LOAN_APPLY", payload);
 
                                 loan.put("_docId", "temp_" + UUID.randomUUID().toString());
@@ -268,7 +273,21 @@ public final class GroupLoanManager {
         GroupFirestoreManager.getInstance(context).getLoan(groupId, loanId, new GroupFirestoreManager.DocCallback() {
             @Override
             public void onSuccess(Map<String, Object> loanData) {
-                String borrowerUid = loanData != null && loanData.containsKey("borrowerUid") ? loanData.get("borrowerUid").toString() : "";
+                if (loanData == null || loanData.isEmpty()) {
+                    callback.onError("Loan not found.");
+                    return;
+                }
+                String loanStatus = String.valueOf(loanData.get("status"));
+                if (!"PENDING".equalsIgnoreCase(loanStatus)) {
+                    callback.onError("This loan is already " + loanStatus.toLowerCase(java.util.Locale.US) + " - nothing to disburse.");
+                    return;
+                }
+                final String lockKey = groupId + "/" + loanId;
+                if (!IN_FLIGHT.add(lockKey)) {
+                    callback.onError("This loan is already being disbursed.");
+                    return;
+                }
+                String borrowerUid = loanData.containsKey("borrowerUid") && loanData.get("borrowerUid") != null ? loanData.get("borrowerUid").toString() : "";
 
                 transferExecutor.transfer(groupWalletAddress, borrowerWallet, principalHarv,
                         new GroupPayoutManager.Callback() {
@@ -304,6 +323,7 @@ public final class GroupLoanManager {
                             }
                             @Override
                             public void onError(String error) {
+                                IN_FLIGHT.remove(lockKey);
                                 callback.onError("Disburse failed: " + error);
                             }
                         });
@@ -329,6 +349,7 @@ public final class GroupLoanManager {
                 .updateLoan(groupId, loanId, loanUpdate, new GroupFirestoreManager.SimpleCallback() {
                     @Override
                     public void onSuccess() {
+                        IN_FLIGHT.remove(groupId + "/" + loanId);
                         MemberNameResolver.resolve(context, borrowerUid, "a member", borrowerName -> {
                             GroupFirestoreManager.getInstance(context)
                                     .postSystemNotice(groupId, "Loan disbursed",
@@ -339,6 +360,7 @@ public final class GroupLoanManager {
 
                     @Override
                     public void onError(String error) {
+                        // The money has moved. Keep the lock until the app restarts so a second tap cannot pay it out again.
                         callback.onSuccess("Loan disbursed, but status update failed: " + error);
                     }
                 });
@@ -360,6 +382,23 @@ public final class GroupLoanManager {
             return;
         }
 
+        GroupFirestoreManager.getInstance(context).getLoan(groupId, loanId, new GroupFirestoreManager.DocCallback() {
+            @Override public void onSuccess(Map<String, Object> loan) {
+                String st = loan == null ? "" : String.valueOf(loan.get("status"));
+                if (loan != null && !loan.isEmpty() && !"PENDING".equalsIgnoreCase(st) && !"PENDING_APPROVAL".equalsIgnoreCase(st)) {
+                    callback.onError("This loan is already " + st.toLowerCase(java.util.Locale.US) + " - it cannot be rejected.");
+                    return;
+                }
+                rejectLoanNow(context, groupId, loanId, adminUid, callback);
+            }
+            @Override public void onError(String error) {
+                if (com.harvana.app.offline.NetworkStatus.isConnectivityError(error)) rejectLoanNow(context, groupId, loanId, adminUid, callback);
+                else callback.onError("Could not check the loan: " + error);
+            }
+        });
+    }
+
+    private static void rejectLoanNow(Context context, String groupId, String loanId, String adminUid, Callback callback) {
         Map<String, Object> loanUpdate = new HashMap<>();
         loanUpdate.put("status", "REJECTED");
         loanUpdate.put("decidedAt", System.currentTimeMillis());
@@ -464,7 +503,7 @@ public final class GroupLoanManager {
                                               String loanId, String fromMemberWallet,
                                               double amountHarv, Callback callback) {
         long amountRaw = com.harvana.app.wallet.BalanceFormatter.harvToRaw(amountHarv);
-        com.harvana.app.chain.NodeGroupClient.genLoanRepay(context, fromMemberWallet, groupId, loanId, amountRaw,
+        com.harvana.app.chain.NodeGroupClient.genLoanRepay(context, fromMemberWallet, id.protocolId(), loanId, amountRaw,
                 new com.harvana.app.chain.NodeGroupClient.SignCallback() {
                     @Override public void onSuccess(org.json.JSONObject resp) {
                         // Mirror to Firestore so the overview / loans tab (which still reads
@@ -603,7 +642,18 @@ public final class GroupLoanManager {
             return;
         }
 
-        com.harvana.app.chain.NodeGroupClient.genLoanGuardianSignature(context, guardianAddress, groupId, loanId,
+        GroupRepository.classify(context, groupId, new GroupRepository.Classified() {
+            @Override public void onError(String error) { callback.onError(error); }
+            @Override public void onIdentity(GroupIdentity gid) {
+                if (!gid.onChain()) { callback.onError("This loan is not a network loan."); return; }
+                signOnNode(context, groupId, gid.protocolId(), loanId, guardianAddress, callback);
+            }
+        });
+    }
+
+    private static void signOnNode(Context context, String groupId, String nodeGroupId, String loanId,
+                                   String guardianAddress, Callback callback) {
+        com.harvana.app.chain.NodeGroupClient.genLoanGuardianSignature(context, guardianAddress, nodeGroupId, loanId,
                 new com.harvana.app.chain.NodeGroupClient.SignCallback() {
                     @Override public void onSuccess(org.json.JSONObject resp) {
                         // The signature is stored on the node; mirror a flag to Firestore
@@ -780,7 +830,8 @@ public final class GroupLoanManager {
         String interestPeriod = _s(payload, "interestPeriod");
         String note = _s(payload, "note");
 
-        applyForLoan(context, groupId, borrowerWallet, principalHarv, interestRatePercent, interestPeriod, note, new Callback() {
+        int termDays = payload.get("termDays") instanceof Number ? ((Number) payload.get("termDays")).intValue() : 30;
+        applyForLoan(context, groupId, borrowerWallet, principalHarv, interestRatePercent, interestPeriod, note, termDays, new Callback() {
             @Override public void onSuccess(String message) { if (callback != null) callback.onSuccess(); }
             @Override public void onError(String error) { if (callback != null) callback.onError(error); }
         });

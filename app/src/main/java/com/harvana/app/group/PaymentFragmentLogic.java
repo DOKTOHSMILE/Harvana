@@ -51,7 +51,7 @@ public class PaymentFragmentLogic {
                 for (Map<String, Object> p : list) {
                     String st = String.valueOf(p.get("status"));
                     if ("CONFIRMED".equalsIgnoreCase(st) || "PAID".equalsIgnoreCase(st)) paid++;
-                    else pending++;
+                    else if ("PENDING".equalsIgnoreCase(st)) pending++;   // failed / rejected rows are neither
                 }
                 final int fPaid = paid, fPending = pending;
                 if (recycler != null) {

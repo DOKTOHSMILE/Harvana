@@ -102,12 +102,27 @@ public final class GroupSaver {
         Iterator<String> it = o.keys();
         while (it.hasNext()) {
             String k = it.next();
-            Object v = o.get(k);
-            if (v instanceof JSONArray || v instanceof JSONObject) continue;
-            if (v instanceof Integer) v = ((Integer) v).longValue();
-            m.put(k, v);
+            Object v = convert(o.get(k));
+            if (v != null) m.put(k, v);
         }
         return m;
+    }
+
+    /** JSON back to what Firestore takes. Lists and nested maps are kept (they used to be dropped, so a retried group lost them). */
+    private static Object convert(Object v) throws Exception {
+        if (v == null || v == JSONObject.NULL) return null;
+        if (v instanceof JSONObject) return toMap((JSONObject) v);
+        if (v instanceof JSONArray) {
+            JSONArray a = (JSONArray) v;
+            java.util.List<Object> list = new java.util.ArrayList<>();
+            for (int i = 0; i < a.length(); i++) {
+                Object item = convert(a.get(i));
+                if (item != null) list.add(item);
+            }
+            return list;
+        }
+        if (v instanceof Integer) return ((Integer) v).longValue();
+        return v;
     }
 
     private static SharedPreferences sp(Context c) {

@@ -71,7 +71,7 @@ public final class FixedPaymentEngine {
 
     public static boolean canPayToday(List<Integer> daysPaid) {
         int today = todayDayOfMonth();
-        if (today > DAYS_IN_GRID) return false;
+        if (today < 1 || today > DAYS_IN_GRID) return false;
         return !isDayPaid(daysPaid, today);
     }
 
@@ -81,6 +81,39 @@ public final class FixedPaymentEngine {
 
     public static boolean monthComplete(List<Integer> daysPaid) {
         return paidCount(daysPaid) >= DAYS_IN_GRID;
+    }
+
+    /** Number of calendar days in a "yyyy-MM" key (28-31). An unreadable key counts as the full 31-day grid. */
+    public static int daysInMonth(String monthKey) {
+        try {
+            if (monthKey != null && monthKey.matches("\\d{4}-\\d{2}")) {
+                int y = Integer.parseInt(monthKey.substring(0, 4));
+                int m = Integer.parseInt(monthKey.substring(5, 7));
+                if (m >= 1 && m <= 12) {
+                    Calendar c = Calendar.getInstance();
+                    c.clear();
+                    c.set(y, m - 1, 1);
+                    return c.getActualMaximum(Calendar.DAY_OF_MONTH);
+                }
+            }
+        } catch (Exception ignored) { }
+        return DAYS_IN_GRID;
+    }
+
+    /**
+     * A month is complete when every day that exists in it is paid. A 30-day month can never reach 31 paid days,
+     * so the plain {@link #monthComplete(List)} would leave April, June, September, November and February stuck.
+     */
+    public static boolean monthComplete(List<Integer> daysPaid, String monthKey) {
+        int len = daysInMonth(monthKey);
+        if (daysPaid == null) return false;
+        for (int d = 1; d <= len; d++) if (!daysPaid.contains(d)) return false;
+        return true;
+    }
+
+    /** Returned to the member at close: every paid day except the admin's one. */
+    public static double memberPayoutAmount(double dailyAmount, String monthKey) {
+        return dailyAmount * (daysInMonth(monthKey) - ADMIN_FEE_DAYS);
     }
 
     /** Amount admin keeps (1 day). */

@@ -41,17 +41,22 @@ public final class FixedMonthCloseHelper {
      */
     public static void evaluate(Context ctx, String groupId, String memberUid,
                                 double dailyAmount, List<Integer> daysPaid, Callback cb) {
+        evaluate(ctx, groupId, memberUid, dailyAmount, daysPaid, FixedPaymentEngine.currentMonthKey(), cb);
+    }
+
+    public static void evaluate(Context ctx, String groupId, String memberUid,
+                                double dailyAmount, List<Integer> daysPaid, String monthKey, Callback cb) {
         if (cb == null) return;
         if (dailyAmount <= 0) {
             cb.onError("Invalid daily amount.");
             return;
         }
-        if (!FixedPaymentEngine.monthComplete(daysPaid)) {
+        if (!FixedPaymentEngine.monthComplete(daysPaid, monthKey)) {
             cb.onError("Member has only " + FixedPaymentEngine.paidCount(daysPaid)
-                    + "/31 days. Need full month.");
+                    + "/" + FixedPaymentEngine.daysInMonth(monthKey) + " days. Need full month.");
             return;
         }
-        double member = FixedPaymentEngine.memberPayoutAmount(dailyAmount);
+        double member = FixedPaymentEngine.memberPayoutAmount(dailyAmount, monthKey);
         double fee = FixedPaymentEngine.adminCompensation(dailyAmount);
         cb.onReady(member, fee,
                 "Return " + com.harvana.app.wallet.BalanceFormatter.smart(member)

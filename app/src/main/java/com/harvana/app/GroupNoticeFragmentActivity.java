@@ -47,6 +47,16 @@ import java.util.regex.*;
 import org.json.*;
 
 public class GroupNoticeFragmentActivity extends Fragment {
+
+	/** Runs on the UI thread only while this screen is still attached. The old getActivity().runOnUiThread(...) crashed
+	 *  (null activity / null context) when a network answer came back after the member had left the tab. */
+	private void runOnUiThreadSafe(final Runnable r) {
+		final android.app.Activity a = getActivity();
+		if (a == null || a.isFinishing()) return;
+		a.runOnUiThread(() -> {
+			if (isAdded() && getActivity() != null) r.run();
+		});
+	}
 	
 	private LinearLayout linear133;
 	private RecyclerView recycler_notices;
@@ -194,7 +204,7 @@ public class GroupNoticeFragmentActivity extends Fragment {
 				if (data == null || data.isEmpty()) return;
 				com.harvana.app.offline.OfflineCacheManager.save(getContext(), "group_" + groupId, data);
 				if (getActivity() == null) return;
-				getActivity().runOnUiThread(() -> _applyAdminState(data));
+				runOnUiThreadSafe(() -> _applyAdminState(data));
 			}
 			@Override
 			public void onError(String error) {}
@@ -244,7 +254,7 @@ public class GroupNoticeFragmentActivity extends Fragment {
 			@Override
 			public void onError(String error) {
 				if (getActivity() == null) return;
-				getActivity().runOnUiThread(() -> {
+				runOnUiThreadSafe(() -> {
 					if (com.harvana.app.offline.NetworkStatus.isConnectivityError(error) && cached != null && !cached.isEmpty()) {
 						return; 
 					}
@@ -259,7 +269,7 @@ public class GroupNoticeFragmentActivity extends Fragment {
 	private void _bindNoticeList(List<Map<String, Object>> list) {
 		if (getActivity() == null) return;
 		final List<Map<String, Object>> shown = com.harvana.app.group.GroupNoticeHelper.unique(list);
-		getActivity().runOnUiThread(() -> {
+		runOnUiThreadSafe(() -> {
 			if (tv_notices_empty != null) {
 				tv_notices_empty.setVisibility(shown.isEmpty() ? View.VISIBLE : View.GONE);
 			}
@@ -303,7 +313,7 @@ public class GroupNoticeFragmentActivity extends Fragment {
 					@Override
 					public void onSuccess(String id) {
 						if (getActivity() == null) return;
-						getActivity().runOnUiThread(() -> {
+						runOnUiThreadSafe(() -> {
 							dialog.dismiss();
 							SketchwareUtil.showMessage(getContext(), "Notice posted");
 							_loadNotices();
@@ -334,14 +344,14 @@ public class GroupNoticeFragmentActivity extends Fragment {
 							currentCache.add(0, new HashMap<>(offlineNotice));
 							com.harvana.app.offline.OfflineCacheManager.saveList(getContext(), "notices_" + groupId, currentCache);
 							
-							getActivity().runOnUiThread(() -> {
+							runOnUiThreadSafe(() -> {
 								dialog.dismiss();
 								SketchwareUtil.showMessage(getContext(), "You're offline — this will post automatically once you're back online.");
 								_loadNotices();
 							});
 							return;
 						}
-						getActivity().runOnUiThread(() ->
+						runOnUiThreadSafe(() ->
 						SketchwareUtil.showMessage(getContext(), error));
 					}
 				});

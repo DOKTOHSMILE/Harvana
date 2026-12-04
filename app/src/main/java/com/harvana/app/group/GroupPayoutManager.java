@@ -48,6 +48,10 @@ public final class GroupPayoutManager {
         void transfer(String fromGroupWallet, String toMemberWallet, double amountHarv, Callback callback);
     }
 
+    /** Requests being approved right now, so a double tap cannot send the money twice. */
+    private static final java.util.Set<String> IN_FLIGHT =
+            java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
+
     private GroupPayoutManager() {}
 
     // ── Member: create payout request ────────────────────────────────────
@@ -257,6 +261,20 @@ public final class GroupPayoutManager {
                                     + " — nothing to approve.");
                             return;
                         }
+                        double asked = request.get("amountHarv") instanceof Number ? ((Number) request.get("amountHarv")).doubleValue() : amountHarv;
+                        if (Math.abs(asked - amountHarv) > 0.00000001) {
+                            callback.onError("The amount does not match the request. Reopen the request and try again.");
+                            return;
+                        }
+                        String askedWallet = request.get("requesterWallet") == null ? "" : String.valueOf(request.get("requesterWallet")).trim();
+                        if (!askedWallet.isEmpty() && !askedWallet.equalsIgnoreCase(memberWalletAddress.trim())) {
+                            callback.onError("The wallet does not match the request. Reopen the request and try again.");
+                            return;
+                        }
+                        if (!IN_FLIGHT.add(groupId + "/" + requestId)) {
+                            callback.onError("This request is already being paid.");
+                            return;
+                        }
                         _executeTransferAndFinalize(context, groupId, requestId, groupWalletAddress,
                                 memberWalletAddress, amountHarv, adminUid, transferExecutor, callback);
                     }
@@ -282,6 +300,7 @@ public final class GroupPayoutManager {
                     @Override
                     public void onSuccess(String txHashOrMsg) {
                         final String txRef = txHashOrMsg != null ? txHashOrMsg : "";
+                        // The money has left. The lock stays until the app restarts; the stored status is now APPROVED anyway.
 
                         // 1. Update the payout request document
                         Map<String, Object> requestUpdate = new HashMap<>();
@@ -316,6 +335,7 @@ public final class GroupPayoutManager {
 
                     @Override
                     public void onError(String error) {
+                        IN_FLIGHT.remove(groupId + "/" + requestId);
                         callback.onError("Transfer failed: " + error);
                     }
                 });
@@ -338,11 +358,14 @@ public final class GroupPayoutManager {
             @Override
             public void onConfirmed(String hash, long blockHeight) {
                 writeConfirmedPayoutRow(context, groupId, requestId, groupWallet,
-                        memberWallet, amountHarv, adminUid, hash, callback);
+                        memberWallet, amountHarv, adminUid, hash, "CONFIRMED", callback);
             }
             @Override
             public void onError(String error) {
-                callback.onError(error);
+                // The transfer was already broadcast, so it is on its way. A fresh transaction is normally not
+                // confirmed yet; record it as PENDING (never a false CONFIRMED, never a false failure).
+                writeConfirmedPayoutRow(context, groupId, requestId, groupWallet,
+                        memberWallet, amountHarv, adminUid, txRef.trim(), "PENDING", callback);
             }
         });
     }
@@ -355,10 +378,11 @@ public final class GroupPayoutManager {
                                                    double amountHarv,
                                                    String adminUid,
                                                    String txRef,
+                                                   String status,
                                                    Callback callback) {
         Map<String, Object> payment = new HashMap<>();
         payment.put("type", "PAYOUT");
-        payment.put("status", "CONFIRMED");
+        payment.put("status", status);
         payment.put("from", groupWallet);
         payment.put("to", memberWallet);
         payment.put("amountHarv", amountHarv);
@@ -410,6 +434,21 @@ public final class GroupPayoutManager {
             return;
         }
 
+        GroupFirestoreManager.getInstance(context).getPayoutRequest(groupId, requestId, new GroupFirestoreManager.DocCallback() {
+            @Override public void onSuccess(Map<String, Object> request) {
+                String st = request == null ? "" : String.valueOf(request.get("status"));
+                if (request == null || request.isEmpty()) { callback.onError("Payout request not found."); return; }
+                if (!"PENDING".equalsIgnoreCase(st)) {
+                    callback.onError("This request was already " + st.toLowerCase(java.util.Locale.US) + " - it cannot be rejected.");
+                    return;
+                }
+                rejectNow(context, groupId, requestId, adminUid, callback);
+            }
+            @Override public void onError(String error) { callback.onError("Could not verify request status: " + error); }
+        });
+    }
+
+    private static void rejectNow(Context context, String groupId, String requestId, String adminUid, Callback callback) {
         Map<String, Object> requestUpdate = new HashMap<>();
         requestUpdate.put("status", "REJECTED");
         requestUpdate.put("decidedAt", System.currentTimeMillis());
@@ -458,7 +497,7 @@ public final class GroupPayoutManager {
     }
 
     private static boolean isValidHarvWallet(String address) {
-        return address != null && address.trim().startsWith("HV0x") && address.trim().length() >= 10;
+        return GroupValidation.isValidHarvWallet(address);
     }
 
     private static String shortAddr(String a) { if (com.harvana.app.names.NameBook.isAddress(a)) return com.harvana.app.names.NameBook.shortLabel(a);

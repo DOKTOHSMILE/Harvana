@@ -57,6 +57,16 @@ import java.util.regex.*;
 import org.json.*;
 
 public class GroupLoansFragmentActivity extends Fragment {
+
+	/** Runs on the UI thread only while this screen is still attached. The old getActivity().runOnUiThread(...) crashed
+	 *  (null activity / null context) when a network answer came back after the member had left the tab. */
+	private void runOnUiThreadSafe(final Runnable r) {
+		final android.app.Activity a = getActivity();
+		if (a == null || a.isFinishing()) return;
+		a.runOnUiThread(() -> {
+			if (isAdded() && getActivity() != null) r.run();
+		});
+	}
 	
 	private FirebaseDatabase _firebase = FirebaseDatabase.getInstance();
 	
@@ -281,7 +291,7 @@ public class GroupLoansFragmentActivity extends Fragment {
 		groupCoin = coinObj != null ? coinObj.toString().trim() : "";
 		
 		if (getActivity() == null) return;
-		getActivity().runOnUiThread(() -> {
+		runOnUiThreadSafe(() -> {
 			if (tv_loan_terms != null) {
 				String periodLabel = "DAILY".equals(loanInterestPeriod) ? "day"
 				: "ANNUALLY".equals(loanInterestPeriod) ? "year" : "month";
@@ -301,7 +311,7 @@ public class GroupLoansFragmentActivity extends Fragment {
 		if (stable.isEmpty() && cachedBalance != null && cachedBalance.get("show") instanceof Number) {
 			groupWalletAvailable = ((Number) cachedBalance.get("show")).doubleValue();
 			if (getActivity() != null) {
-				getActivity().runOnUiThread(() -> {
+				runOnUiThreadSafe(() -> {
 					if (tv_wallet_available != null) {
 						// APPLIED FIX
 						tv_wallet_available.setText("Group wallet available: "
@@ -317,7 +327,7 @@ public class GroupLoansFragmentActivity extends Fragment {
 					long raw = r.optLong("availableRaw", r.optLong("balanceRaw", 0));
 					groupWalletAvailable = com.harvana.app.engine.Amounts.human(raw, groupCoin);
 					if (getActivity() == null) return;
-					getActivity().runOnUiThread(() -> {
+					runOnUiThreadSafe(() -> {
 						if (tv_wallet_available != null) tv_wallet_available.setText("Group wallet available: " + _formatUIBalance(groupWalletAvailable));
 					});
 				}
@@ -333,7 +343,7 @@ public class GroupLoansFragmentActivity extends Fragment {
 				toCache.put("show", groupWalletAvailable);
 				com.harvana.app.offline.OfflineCacheManager.save(getContext(), "wallet_balance_" + groupWalletAddress, toCache);
 				if (getActivity() == null) return;
-				getActivity().runOnUiThread(() -> {
+				runOnUiThreadSafe(() -> {
 					if (tv_wallet_available != null) {
 						// APPLIED FIX
 						tv_wallet_available.setText("Group wallet available: "
@@ -417,7 +427,7 @@ public class GroupLoansFragmentActivity extends Fragment {
 			public void onError(String error) {
 				if (com.harvana.app.offline.NetworkStatus.isConnectivityError(error)) return;
 				if (getActivity() == null) return;
-				getActivity().runOnUiThread(() ->
+				runOnUiThreadSafe(() ->
 				SketchwareUtil.showMessage(getContext(), "Failed to load loans: " + error));
 			}
 		});
@@ -483,7 +493,7 @@ public class GroupLoansFragmentActivity extends Fragment {
 		
 		final double fLoaned = totalLoaned, fRepaid = totalRepaid;
 		if (getActivity() == null) return;
-		getActivity().runOnUiThread(() -> {
+		runOnUiThreadSafe(() -> {
 			// APPLIED FIX
 			if (tv_total_loaned != null) tv_total_loaned.setText(_formatUIBalance(fLoaned));
 			if (tv_total_repaid != null) tv_total_repaid.setText(_formatUIBalance(fRepaid));
@@ -523,7 +533,7 @@ public class GroupLoansFragmentActivity extends Fragment {
 			@Override
 			public void onSuccess(String message) {
 				if (getActivity() == null) return;
-				getActivity().runOnUiThread(() -> {
+				runOnUiThreadSafe(() -> {
 					SketchwareUtil.showMessage(getContext(), message);
 					_loadLoans();
 				});
@@ -531,7 +541,7 @@ public class GroupLoansFragmentActivity extends Fragment {
 			@Override
 			public void onError(String error) {
 				if (getActivity() == null) return;
-				getActivity().runOnUiThread(() -> SketchwareUtil.showMessage(getContext(), error));
+				runOnUiThreadSafe(() -> SketchwareUtil.showMessage(getContext(), error));
 			}
 		});
 	}
@@ -547,12 +557,12 @@ public class GroupLoansFragmentActivity extends Fragment {
 				if (getActivity() == null) return;
 				long rawFee = feeJson.optLong("estimatedGas", 1000L);
 				double feeHarv = com.harvana.app.sync.HarvanaNodeClient.toHarvDisplay(rawFee);
-				getActivity().runOnUiThread(() -> _showApproveLoanSheet(loanId, borrowerWallet, principal, feeHarv));
+				runOnUiThreadSafe(() -> _showApproveLoanSheet(loanId, borrowerWallet, principal, feeHarv));
 			}
 			@Override
 			public void onError(String error) {
 				if (getActivity() == null) return;
-				getActivity().runOnUiThread(() -> SketchwareUtil.showMessage(getContext(),
+				runOnUiThreadSafe(() -> SketchwareUtil.showMessage(getContext(),
 				"Could not fetch tFare from node: " + error));
 			}
 		});
@@ -606,7 +616,7 @@ public class GroupLoansFragmentActivity extends Fragment {
 			@Override
 			public void onSuccess(String message) {
 				if (getActivity() == null) return;
-				getActivity().runOnUiThread(() -> {
+				runOnUiThreadSafe(() -> {
 					SketchwareUtil.showMessage(getContext(), message);
 					_loadLoans();
 					_loadWalletAvailable();
@@ -615,7 +625,7 @@ public class GroupLoansFragmentActivity extends Fragment {
 			@Override
 			public void onError(String error) {
 				if (getActivity() == null) return;
-				getActivity().runOnUiThread(() -> SketchwareUtil.showMessage(getContext(), error));
+				runOnUiThreadSafe(() -> SketchwareUtil.showMessage(getContext(), error));
 			}
 		});
 	}
@@ -627,7 +637,7 @@ public class GroupLoansFragmentActivity extends Fragment {
 			@Override
 			public void onSuccess(String message) {
 				if (getActivity() == null) return;
-				getActivity().runOnUiThread(() -> {
+				runOnUiThreadSafe(() -> {
 					SketchwareUtil.showMessage(getContext(), message);
 					_loadLoans();
 				});
@@ -635,7 +645,7 @@ public class GroupLoansFragmentActivity extends Fragment {
 			@Override
 			public void onError(String error) {
 				if (getActivity() == null) return;
-				getActivity().runOnUiThread(() -> SketchwareUtil.showMessage(getContext(), error));
+				runOnUiThreadSafe(() -> SketchwareUtil.showMessage(getContext(), error));
 			}
 		});
 	}
@@ -826,7 +836,7 @@ public class GroupLoansFragmentActivity extends Fragment {
 					new com.harvana.app.sync.NodeGroupClient.Callback() {
 						@Override public void onSuccess(org.json.JSONObject json) {
 							if (getActivity() == null) return;
-							getActivity().runOnUiThread(() -> {
+							runOnUiThreadSafe(() -> {
 								progress.showConfirmed();
 								SketchwareUtil.showMessage(getContext(), "The network accepted the repayment.");
 								_loadLoans();
@@ -834,7 +844,7 @@ public class GroupLoansFragmentActivity extends Fragment {
 						}
 						@Override public void onError(String error) {
 							if (getActivity() == null) return;
-							getActivity().runOnUiThread(() -> progress.showError(error));
+							runOnUiThreadSafe(() -> progress.showError(error));
 						}
 					});
 			return;
@@ -856,7 +866,7 @@ public class GroupLoansFragmentActivity extends Fragment {
 					@Override
 					public void onSuccess(String txHash) {
 						if (getActivity() == null) return;
-						getActivity().runOnUiThread(() -> {
+						runOnUiThreadSafe(() -> {
 							progress.advanceTo(3);
 							com.harvana.app.group.GroupLoanManager.recordRepayment(
 							getContext(), groupId, loanId,
@@ -866,7 +876,7 @@ public class GroupLoansFragmentActivity extends Fragment {
 								@Override
 								public void onSuccess(String message) {
 									if (getActivity() == null) return;
-									getActivity().runOnUiThread(() -> {
+									runOnUiThreadSafe(() -> {
 										progress.showConfirmed();
 										SketchwareUtil.showMessage(getContext(), message);
 										_loadLoans();
@@ -887,7 +897,7 @@ public class GroupLoansFragmentActivity extends Fragment {
 										payload.put("markFullyRepaid", markFullyRepaid);
 										com.harvana.app.offline.OfflineActionQueue.enqueue(getContext(), "LOAN_REPAY", payload);
 									}
-									getActivity().runOnUiThread(() -> {
+									runOnUiThreadSafe(() -> {
 										progress.showConfirmed();
 										SketchwareUtil.showMessage(getContext(),
 										"Transfer sent. Ledger: " + error);
@@ -901,7 +911,7 @@ public class GroupLoansFragmentActivity extends Fragment {
 					@Override
 					public void onError(String code, String msg) {
 						if (getActivity() == null) return;
-						getActivity().runOnUiThread(() ->
+						runOnUiThreadSafe(() ->
 						progress.showError("Repayment failed: " + msg));
 					}
 				});
@@ -1171,13 +1181,13 @@ public class GroupLoansFragmentActivity extends Fragment {
 					});
 				}
 				if (getActivity() == null) return;
-				getActivity().runOnUiThread(() -> _renderRepaymentHistory(historyLayout, tvNoRepayments, matching));
+				runOnUiThreadSafe(() -> _renderRepaymentHistory(historyLayout, tvNoRepayments, matching));
 			}
 			
 			@Override
 			public void onError(String error) {
 				if (getActivity() == null) return;
-				getActivity().runOnUiThread(() -> {
+				runOnUiThreadSafe(() -> {
 					if (tvNoRepayments != null && (cachedPayments == null || cachedPayments.isEmpty())) {
 						tvNoRepayments.setText("Couldn't load repayment history.");
 						tvNoRepayments.setVisibility(View.VISIBLE);

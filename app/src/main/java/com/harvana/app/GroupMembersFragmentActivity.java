@@ -57,6 +57,16 @@ import com.google.android.material.bottomsheet.BottomSheetDialog;
 
 
 public class GroupMembersFragmentActivity extends Fragment {
+
+	/** Runs on the UI thread only while this screen is still attached. The old getActivity().runOnUiThread(...) crashed
+	 *  (null activity / null context) when a network answer came back after the member had left the tab. */
+	private void runOnUiThreadSafe(final Runnable r) {
+		final android.app.Activity a = getActivity();
+		if (a == null || a.isFinishing()) return;
+		a.runOnUiThread(() -> {
+			if (isAdded() && getActivity() != null) r.run();
+		});
+	}
 	
 	private FirebaseDatabase _firebase = FirebaseDatabase.getInstance();
 	
@@ -255,7 +265,7 @@ public class GroupMembersFragmentActivity extends Fragment {
 				lastGroupData = new java.util.HashMap<>(data);
 				canInvite = isAdmin || Boolean.TRUE.equals(data.get("membersCanInvite"));
 				if (getActivity() == null) return;
-				getActivity().runOnUiThread(() -> {
+				runOnUiThreadSafe(() -> {
 					if (btn_members_invite != null)
 					btn_members_invite.setVisibility(canInvite ? View.VISIBLE : View.GONE);
 					_loadMembers();
@@ -274,7 +284,7 @@ public class GroupMembersFragmentActivity extends Fragment {
 				// above already dispatches through runOnUiThread correctly;
 				// this sibling path just never did.
 				if (getActivity() == null) return;
-				getActivity().runOnUiThread(() -> {
+				runOnUiThreadSafe(() -> {
 					if (btn_members_invite != null) {
 						btn_members_invite.setVisibility(canInvite ? View.VISIBLE : View.GONE);
 					}
@@ -292,7 +302,7 @@ public class GroupMembersFragmentActivity extends Fragment {
 			@Override public void onError(String error) { }
 			@Override public void onMembers(List<Map<String, Object>> rows) {
 				if (getActivity() == null) return;
-				getActivity().runOnUiThread(() -> {
+				runOnUiThreadSafe(() -> {
 					java.util.HashMap<String, Map<String, Object>> byWallet = new java.util.HashMap<>();
 					if (social != null) {
 						for (Map<String, Object> m : social) {
@@ -454,6 +464,8 @@ public class GroupMembersFragmentActivity extends Fragment {
 
 	/** Approved in the app is not the same as a bond locked on the chain. */
 	private String bondLine(Map<String, Object> member, String base) {
+		Integer run = streaks.get(str(member, "memberUid", ""));
+		if (run != null && run >= 2) base = base + " · Streak " + run;
 		String readId = (linkedNodeId != null && !linkedNodeId.isEmpty()) ? linkedNodeId : groupId;
 		if (!"CIRCLE".equals(com.harvana.app.sync.NodeGroupClient.familyOf(readId)) || !chainRosterLoaded) return base;
 		boolean locked = false;
@@ -474,10 +486,29 @@ public class GroupMembersFragmentActivity extends Fragment {
 	}
 
 	/** What each member has paid in, by wallet, as the network records it (rotating circles). */
-	private final java.util.Map<String, Long> nodePaid = new java.util.HashMap<>();
+	private final java.util.Map<String, Long> nodePaid = new java.util.concurrent.ConcurrentHashMap<>();
 	/** Wallets whose bond is locked on the chain. Empty until the circle member list returns. */
-	private final java.util.Set<String> chainRoster = new java.util.HashSet<>();
-	private boolean chainRosterLoaded;
+	private final java.util.Set<String> chainRoster = java.util.concurrent.ConcurrentHashMap.newKeySet();
+	private volatile boolean chainRosterLoaded;
+	/** Consecutive periods each member (by uid) has paid, from the group's confirmed payments. */
+	private volatile java.util.Map<String, Integer> streaks = new java.util.HashMap<>();
+
+	private void _loadStreaks() {
+		if (getContext() == null || groupId.isEmpty()) return;
+		com.harvana.app.firestore.GroupFirestoreManager.getInstance(getContext()).getPayments(groupId,
+		new com.harvana.app.firestore.GroupFirestoreManager.ListCallback() {
+			@Override public void onSuccess(List<Map<String, Object>> payments) {
+				java.util.Map<String, Object> g = lastGroupData;
+				String frequency = g == null || g.get("frequency") == null ? "" : String.valueOf(g.get("frequency"));
+				if (frequency.isEmpty() || "-".equals(frequency)) return;
+				streaks = com.harvana.app.group.GroupStats.streaks(payments, frequency, System.currentTimeMillis(), java.util.TimeZone.getDefault());
+				runOnUiThreadSafe(() -> {
+					if (recycler_members != null && recycler_members.getAdapter() != null) recycler_members.getAdapter().notifyDataSetChanged();
+				});
+			}
+			@Override public void onError(String error) { }
+		});
+	}
 
 	private void _loadNodePaid() {
 		// The Firestore doc id is not a node id; use the resolved node id when we have it.
@@ -497,7 +528,7 @@ public class GroupMembersFragmentActivity extends Fragment {
 					chainRoster.add(addr.toLowerCase(Locale.US));
 				}
 				chainRosterLoaded = true;
-				if (getActivity() != null) getActivity().runOnUiThread(() -> {
+				if (getActivity() != null) runOnUiThreadSafe(() -> {
 					if (recycler_members != null && recycler_members.getAdapter() != null) recycler_members.getAdapter().notifyDataSetChanged();
 				});
 			}
@@ -509,6 +540,7 @@ public class GroupMembersFragmentActivity extends Fragment {
 		if (groupId.isEmpty() || getContext() == null) return;
 		lastMembersLoadAt = System.currentTimeMillis();
 		_loadNodePaid();
+		_loadStreaks();
 		// WhatsApp-style: show the last known member list instantly, before
 		// this Firestore REST call completes.
 		List<HashMap<String, Object>> cachedMembers =
@@ -540,7 +572,7 @@ public class GroupMembersFragmentActivity extends Fragment {
 			@Override
 			public void onSuccess(List<Map<String, Object>> members) {
 				if (getActivity() == null) return;
-				getActivity().runOnUiThread(() -> {
+				runOnUiThreadSafe(() -> {
 					displayMembers.clear();
 					activeMemberUids.clear();
 					int maxSlot = 0;
@@ -582,7 +614,7 @@ public class GroupMembersFragmentActivity extends Fragment {
 			@Override
 			public void onError(String error) {
 				if (getActivity() != null)
-				getActivity().runOnUiThread(() -> {
+				runOnUiThreadSafe(() -> {
 					SketchwareUtil.showMessage(getContext(), "Members: " + error);
 					// Still attempt pending even if members failed - just
 					// without the active-member exclusion filter benefiting
@@ -608,7 +640,7 @@ public class GroupMembersFragmentActivity extends Fragment {
 			@Override
 			public void onSuccess(List<Map<String, Object>> items) {
 				if (getActivity() == null) return;
-				getActivity().runOnUiThread(() -> {
+				runOnUiThreadSafe(() -> {
 					pendingList.clear();
 					if (items != null) {
 						for (Map<String, Object> r : items) {
@@ -654,7 +686,7 @@ public class GroupMembersFragmentActivity extends Fragment {
 			@Override
 			public void onError(String error) {
 				if (panel_pending != null && getActivity() != null)
-				getActivity().runOnUiThread(() -> panel_pending.setVisibility(View.GONE));
+				runOnUiThreadSafe(() -> panel_pending.setVisibility(View.GONE));
 			}
 		});
 	}
@@ -717,7 +749,7 @@ public class GroupMembersFragmentActivity extends Fragment {
 		&& groupWalletAddress.startsWith("HV0x") && !memberUid.isEmpty()) {
 			String monthKey = com.harvana.app.group.FixedPaymentEngine.currentMonthKey();
 			java.util.List<Integer> daysPaid = com.harvana.app.group.FixedPaymentEngine.daysPaidFromMember(member, monthKey);
-			if (com.harvana.app.group.FixedPaymentEngine.monthComplete(daysPaid)) {
+			if (com.harvana.app.group.FixedPaymentEngine.monthComplete(daysPaid, monthKey)) {
 				// Offer close-month via a second action on the report button area,
 				// or a simple dialog entry from a long-press alternative.
 				// Use an explicit dialog option so we don't need a new layout id.
@@ -737,7 +769,7 @@ public class GroupMembersFragmentActivity extends Fragment {
 						if (getActivity() == null || getActivity().isFinishing()) return;
 						new com.harvana.app.ui.SheetDialog.Builder(getActivity())
 						.setTitle("Month complete")
-						.setMessage("This member paid 31/31 days. Close the month and return 30 days to them?")
+						.setMessage("This member paid " + com.harvana.app.group.FixedPaymentEngine.daysInMonth(monthKey) + "/" + com.harvana.app.group.FixedPaymentEngine.daysInMonth(monthKey) + " days. Close the month and return " + (com.harvana.app.group.FixedPaymentEngine.daysInMonth(monthKey) - 1) + " days to them?")
 						.setPositiveButton("Close month", (d, w) ->
 						_startFixedMonthClose(memberUid,
 						str(member, "walletAddress", str(member, "wallet_address", "")),
@@ -769,7 +801,7 @@ public class GroupMembersFragmentActivity extends Fragment {
 		if (trust != null && sheetWallet.startsWith("HV0x")) {
 			com.harvana.app.trust.NetworkTrust.wallet(sheetWallet, score -> {
 				if (getActivity() == null) return;
-				getActivity().runOnUiThread(() -> trust.setText(score.label()));
+				runOnUiThreadSafe(() -> trust.setText(score.label()));
 			});
 			com.harvana.app.sync.HarvanaNodeClient.nodeGet("/api/v1/wallet/labels/" + sheetWallet, new com.harvana.app.sync.HarvanaNodeClient.JsonCallback() {
 				@Override public void onSuccess(org.json.JSONObject json) {
@@ -784,7 +816,7 @@ public class GroupMembersFragmentActivity extends Fragment {
 						line.append(name.replace('_', ' ').toLowerCase(Locale.US));
 					}
 					if (line.length() == 0) return;
-					getActivity().runOnUiThread(() -> {
+					runOnUiThreadSafe(() -> {
 						if (trust != null) trust.setText(trust.getText() + " · " + line);
 					});
 				}
@@ -819,7 +851,7 @@ public class GroupMembersFragmentActivity extends Fragment {
 			(bal, avail, pin, pout, pending, err) -> {
 				if (getActivity() == null) return;
 				double show = avail >= 0 ? avail : bal;
-				getActivity().runOnUiThread(() ->
+				runOnUiThreadSafe(() ->
 				balance.setText(com.harvana.app.wallet.BalanceFormatter.smart(show)));
 			});
 		} else if (balance != null) {
@@ -840,7 +872,7 @@ public class GroupMembersFragmentActivity extends Fragment {
 					// crash risk, not just the onError fallback below.
 					if (getActivity() == null) return;
 					com.harvana.app.offline.OfflineCacheManager.save(getContext(), "member_profile_" + memberUid, data);
-					getActivity().runOnUiThread(() ->
+					runOnUiThreadSafe(() ->
 					_applyMemberDetailFields(data, name, initials, sheet, trust, occupation, location, phone, email));
 				}
 				@Override
@@ -853,7 +885,7 @@ public class GroupMembersFragmentActivity extends Fragment {
 					&& com.harvana.app.offline.OfflineCacheManager.has(getContext(), "member_profile_" + memberUid)) {
 						return;
 					}
-					getActivity().runOnUiThread(() -> {
+					runOnUiThreadSafe(() -> {
 						if (name != null) name.setText("Member");
 					});
 				}
@@ -910,7 +942,7 @@ public class GroupMembersFragmentActivity extends Fragment {
 			final String addr = wallet;
 			com.harvana.app.trust.NetworkTrust.wallet(addr, score -> {
 				if (getActivity() == null) return;
-				getActivity().runOnUiThread(() -> trust.setText(score.label()));
+				runOnUiThreadSafe(() -> trust.setText(score.label()));
 			});
 		}
 		
@@ -963,12 +995,12 @@ public class GroupMembersFragmentActivity extends Fragment {
 		}
 		
 		com.harvana.app.group.FixedMonthCloseHelper.evaluate(
-		getContext(), groupId, memberUid, contributionAmount, daysPaid,
+		getContext(), groupId, memberUid, contributionAmount, daysPaid, com.harvana.app.group.FixedPaymentEngine.currentMonthKey(),
 		new com.harvana.app.group.FixedMonthCloseHelper.Callback() {
 			@Override
 			public void onReady(double memberPayoutHarv, double adminFeeHarv, String message) {
 				if (getActivity() == null) return;
-				getActivity().runOnUiThread(() -> {
+				runOnUiThreadSafe(() -> {
 					java.util.ArrayList<String[]> rows = new java.util.ArrayList<>();
 					rows.add(new String[]{"From", "Group wallet"});
 					rows.add(new String[]{"To", memberWallet});
@@ -1011,7 +1043,7 @@ public class GroupMembersFragmentActivity extends Fragment {
 					@Override
 					public void onSuccess(String txHash) {
 						if (getActivity() == null) return;
-						getActivity().runOnUiThread(() -> {
+						runOnUiThreadSafe(() -> {
 							progress.advanceTo(3);
 							com.harvana.app.group.FixedMonthCloseHelper.recordClose(
 							getContext(), groupId, memberUid,
@@ -1021,7 +1053,7 @@ public class GroupMembersFragmentActivity extends Fragment {
 								@Override
 								public void onSuccess(String message) {
 									if (getActivity() == null) return;
-									getActivity().runOnUiThread(() -> {
+									runOnUiThreadSafe(() -> {
 										progress.showConfirmed();
 										SketchwareUtil.showMessage(getContext(), message);
 									});
@@ -1030,7 +1062,7 @@ public class GroupMembersFragmentActivity extends Fragment {
 								@Override
 								public void onError(String error) {
 									if (getActivity() == null) return;
-									getActivity().runOnUiThread(() -> {
+									runOnUiThreadSafe(() -> {
 										progress.showConfirmed();
 										SketchwareUtil.showMessage(getContext(),
 										"Transfer sent. Ledger note: " + error);
@@ -1043,7 +1075,7 @@ public class GroupMembersFragmentActivity extends Fragment {
 					@Override
 					public void onError(String code, String msg) {
 						if (getActivity() == null) return;
-						getActivity().runOnUiThread(() ->
+						runOnUiThreadSafe(() ->
 						progress.showError("Transfer failed: " + msg));
 					}
 				});
@@ -1062,7 +1094,7 @@ public class GroupMembersFragmentActivity extends Fragment {
 				@Override
 				public void onSuccess(String message) {
 					if (getActivity() == null) return;
-					getActivity().runOnUiThread(() -> {
+					runOnUiThreadSafe(() -> {
 						SketchwareUtil.showMessage(getContext(),
 						message != null ? message : "Member removed.");
 						_loadMembers();
@@ -1071,7 +1103,7 @@ public class GroupMembersFragmentActivity extends Fragment {
 				@Override
 				public void onError(String error) {
 					if (getActivity() == null) return;
-					getActivity().runOnUiThread(() ->
+					runOnUiThreadSafe(() ->
 					SketchwareUtil.showMessage(getContext(), "Couldn't remove member: " + error));
 				}
 			});
@@ -1133,7 +1165,7 @@ public class GroupMembersFragmentActivity extends Fragment {
 					@Override
 					public void onSuccess(String reportId) {
 						if (getActivity() == null) return;
-						getActivity().runOnUiThread(() -> {
+						runOnUiThreadSafe(() -> {
 							dialog.dismiss();
 							SketchwareUtil.showMessage(getContext(), "Report submitted for review.");
 						});
@@ -1141,7 +1173,7 @@ public class GroupMembersFragmentActivity extends Fragment {
 					@Override
 					public void onError(String error) {
 						if (getActivity() == null) return;
-						getActivity().runOnUiThread(() -> {
+						runOnUiThreadSafe(() -> {
 							btnSubmit.setEnabled(true);
 							SketchwareUtil.showMessage(getContext(), "Failed to submit: " + error);
 						});
@@ -1200,7 +1232,9 @@ public class GroupMembersFragmentActivity extends Fragment {
 						Long p = nodePaid.get(w.toLowerCase(Locale.US));
 						if (p != null) paid = (paid == null ? 0L : paid) + p;
 					}
-					if (h.contributions != null && paid != null) h.contributions.setText(com.harvana.app.wallet.BalanceFormatter.smart(paid / 100_000_000.0));
+					if (h.contributions != null && paid != null) h.contributions.setText(com.harvana.app.engine.Amounts.assetOf(lastGroupData).isEmpty()
+							? com.harvana.app.wallet.BalanceFormatter.smart(paid / 100_000_000.0)
+							: com.harvana.app.engine.Amounts.money(paid, com.harvana.app.engine.Amounts.assetOf(lastGroupData)));
 					_fetchBalance(memberWallet, h.balance);
 				} else {
 					h.wallet.setText("No wallet");
@@ -1237,7 +1271,7 @@ public class GroupMembersFragmentActivity extends Fragment {
 						// Save fresh profile to cache for offline use
 						com.harvana.app.offline.OfflineCacheManager.save(getContext(), "member_profile_" + memberUid, data);
 						
-						getActivity().runOnUiThread(() -> {
+						runOnUiThreadSafe(() -> {
 							if (h.itemView.getTag() == null || !h.itemView.getTag().equals(memberUid)) return;
 							Object fObj = data.get("first_name");
 							Object lObj = data.get("last_name");
@@ -1261,7 +1295,7 @@ public class GroupMembersFragmentActivity extends Fragment {
 							return;
 						}
 						
-						getActivity().runOnUiThread(() -> {
+						runOnUiThreadSafe(() -> {
 							if (h.itemView.getTag() == null || !h.itemView.getTag().equals(memberUid)) return;
 							if (h.name != null) h.name.setText("Member");
 						});
@@ -1302,7 +1336,7 @@ public class GroupMembersFragmentActivity extends Fragment {
 			(bal, avail, pin, pout, pending, err) -> {
 				if (getActivity() == null || (err != null && !err.isEmpty())) return;
 				String text = String.format(Locale.US, ("%.2f " + com.harvana.app.CoinInfo.ticker()), avail >= 0 ? avail : bal);
-				getActivity().runOnUiThread(() -> {
+				runOnUiThreadSafe(() -> {
 					shownBalance.put(address, text);
 					if (address.equals(target.getTag())) target.setText(text);
 				});
@@ -1413,7 +1447,7 @@ public class GroupMembersFragmentActivity extends Fragment {
 							@Override
 							public void onSuccess(String message) {
 								if (getActivity() == null) return;
-								getActivity().runOnUiThread(() -> {
+								runOnUiThreadSafe(() -> {
 									SketchwareUtil.showMessage(getContext(), message);
 									nextSlot++;
 									_loadMembers();
@@ -1422,7 +1456,7 @@ public class GroupMembersFragmentActivity extends Fragment {
 							@Override
 							public void onError(String error) {
 								if (getActivity() == null) return;
-								getActivity().runOnUiThread(() -> {
+								runOnUiThreadSafe(() -> {
 									h.accept.setEnabled(true);
 									h.accept.setText("Accept");
 									SketchwareUtil.showMessage(getContext(), error);
@@ -1440,7 +1474,7 @@ public class GroupMembersFragmentActivity extends Fragment {
 						@Override
 						public void onSuccess(String message) {
 							if (getActivity() == null) return;
-							getActivity().runOnUiThread(() -> {
+							runOnUiThreadSafe(() -> {
 								SketchwareUtil.showMessage(getContext(), message);
 								_loadPending();
 							});
@@ -1448,7 +1482,7 @@ public class GroupMembersFragmentActivity extends Fragment {
 						@Override
 						public void onError(String error) {
 							if (getActivity() != null)
-							getActivity().runOnUiThread(() ->
+							runOnUiThreadSafe(() ->
 							SketchwareUtil.showMessage(getContext(), error));
 						}
 					}));
@@ -1498,7 +1532,7 @@ public class GroupMembersFragmentActivity extends Fragment {
 			@Override
 			public void onVoteCast(String resolution, int yesVotes, int noVotes, int totalMembers) {
 				if (getActivity() == null) return;
-				getActivity().runOnUiThread(() -> {
+				runOnUiThreadSafe(() -> {
 					String message;
 					if ("APPROVED".equals(resolution)) {
 						message = "Request approved by vote — member added.";
@@ -1515,7 +1549,7 @@ public class GroupMembersFragmentActivity extends Fragment {
 			@Override
 			public void onError(String error) {
 				if (getActivity() == null) return;
-				getActivity().runOnUiThread(() -> {
+				runOnUiThreadSafe(() -> {
 					if (h.accept != null) h.accept.setEnabled(true);
 					if (h.reject != null) h.reject.setEnabled(true);
 					SketchwareUtil.showMessage(getContext(), error);

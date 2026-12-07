@@ -58,6 +58,16 @@ import java.util.regex.*;
 import org.json.*;
 
 public class GroupOverviewFragmentActivity extends Fragment {
+
+	/** Runs on the UI thread only while this screen is still attached. The old getActivity().runOnUiThread(...) crashed
+	 *  (null activity / null context) when a network answer came back after the member had left the tab. */
+	private void runOnUiThreadSafe(final Runnable r) {
+		final android.app.Activity a = getActivity();
+		if (a == null || a.isFinishing()) return;
+		a.runOnUiThread(() -> {
+			if (isAdded() && getActivity() != null) r.run();
+		});
+	}
 	
 	private FirebaseDatabase _firebase = FirebaseDatabase.getInstance();
 	
@@ -383,7 +393,7 @@ public class GroupOverviewFragmentActivity extends Fragment {
 		tv_group_trust.setText("Trust · loading…");
 		groupTrustReg = com.harvana.app.firestore.NodeMirrors.group(nodeId, doc -> {
 			if (getActivity() == null) return;
-			getActivity().runOnUiThread(() -> {
+			runOnUiThreadSafe(() -> {
 				if (tv_group_trust == null) return;
 				if (doc == null) {
 					tv_group_trust.setText("Trust · the network has not published this circle yet.");
@@ -450,7 +460,7 @@ public class GroupOverviewFragmentActivity extends Fragment {
 			}
 			@Override public void onError(String e) { show("0"); }
 			private void show(String v) {
-				if (getActivity() != null) getActivity().runOnUiThread(() -> { if (tv_pool_paid != null) tv_pool_paid.setText(v); });
+				if (getActivity() != null) runOnUiThreadSafe(() -> { if (tv_pool_paid != null) tv_pool_paid.setText(v); });
 			}
 		});
 	}
@@ -463,7 +473,7 @@ public class GroupOverviewFragmentActivity extends Fragment {
 		com.harvana.app.sync.NodeGroupClient.Callback cb = new com.harvana.app.sync.NodeGroupClient.Callback() {
 			@Override public void onSuccess(org.json.JSONObject json) {
 				if (getActivity() == null) return;
-				getActivity().runOnUiThread(() -> _applyLiveEngine(family, json));
+				runOnUiThreadSafe(() -> _applyLiveEngine(family, json));
 			}
 			@Override public void onError(String error) { }
 		};
@@ -490,7 +500,7 @@ public class GroupOverviewFragmentActivity extends Fragment {
 				}
 				final String recipient = who;
 				final String recipientAddr = addrFound, recipientState = stateFound;
-				getActivity().runOnUiThread(() -> {
+				runOnUiThreadSafe(() -> {
 					if (tv_rotating_next != null) tv_rotating_next.setText("This round's recipient: " + recipient);
 				});
 				// show the name they chose in the app instead of the address, once it is found
@@ -889,7 +899,7 @@ public class GroupOverviewFragmentActivity extends Fragment {
 					}
 				}
 				final int n = active;
-				if (getActivity() != null) getActivity().runOnUiThread(() -> {
+				if (getActivity() != null) runOnUiThreadSafe(() -> {
 					if (tv_loan_active_count != null) tv_loan_active_count.setText(String.valueOf(n));
 				});
 			}
@@ -948,7 +958,7 @@ public class GroupOverviewFragmentActivity extends Fragment {
 			@Override public void onSuccess(org.json.JSONObject json) {
 				String escrow = json.optString("escrowAddress", "");
 				if (!escrow.startsWith("HV0x") || getActivity() == null) return;
-				getActivity().runOnUiThread(() -> {
+				runOnUiThreadSafe(() -> {
 					if (tv_group_wallet_address == null) return;
 					String shown = tv_group_wallet_address.getText().toString().trim();
 					if (escrow.equalsIgnoreCase(shown)) return;
@@ -973,10 +983,10 @@ public class GroupOverviewFragmentActivity extends Fragment {
 			com.harvana.app.husd.HusdClient.balance(groupCoin, address, new com.harvana.app.husd.HusdClient.Cb() {
 				@Override public void ok(org.json.JSONObject b) {
 					double v = b.optLong("balanceRaw") / 1e6;
-					if (getActivity() != null) getActivity().runOnUiThread(() -> { if (tv_group_wallet_balance != null) tv_group_wallet_balance.setText(_formatUIBalance(v)); });
+					if (getActivity() != null) runOnUiThreadSafe(() -> { if (tv_group_wallet_balance != null) tv_group_wallet_balance.setText(_formatUIBalance(v)); });
 				}
 				@Override public void fail(String e) {
-					if (getActivity() != null) getActivity().runOnUiThread(() -> { if (tv_group_wallet_balance != null) tv_group_wallet_balance.setText("—"); });
+					if (getActivity() != null) runOnUiThreadSafe(() -> { if (tv_group_wallet_balance != null) tv_group_wallet_balance.setText("—"); });
 				}
 			});
 			return;
@@ -1000,7 +1010,7 @@ public class GroupOverviewFragmentActivity extends Fragment {
 					com.harvana.app.offline.OfflineCacheManager.save(getContext(), cacheKey, toCache);
 				}
 				if (getActivity() == null) return;
-				getActivity().runOnUiThread(() -> {
+				runOnUiThreadSafe(() -> {
 					if (tv_group_wallet_balance != null) {
 						tv_group_wallet_balance.setText(_formatUIBalance(harv));
 					}
@@ -1011,7 +1021,7 @@ public class GroupOverviewFragmentActivity extends Fragment {
 			public void onError(String error) {
 				if (getActivity() == null) return;
 				if (cached != null) return;
-				getActivity().runOnUiThread(() -> {
+				runOnUiThreadSafe(() -> {
 					if (tv_group_wallet_balance != null) {
 						tv_group_wallet_balance.setText("—");
 					}
@@ -1203,7 +1213,7 @@ public class GroupOverviewFragmentActivity extends Fragment {
 			}
 		};
 		if (getActivity() != null && isAdded()) {
-			getActivity().runOnUiThread(paint);
+			runOnUiThreadSafe(paint);
 		} else {
 			paint.run();
 		}

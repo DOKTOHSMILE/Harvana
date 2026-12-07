@@ -70,6 +70,16 @@ import android.os.CountDownTimer;
 
 public class GroupPaymentFragmentActivity extends Fragment {
 
+	/** Runs on the UI thread only while this screen is still attached. The old getActivity().runOnUiThread(...) crashed
+	 *  (null activity / null context) when a network answer came back after the member had left the tab. */
+	private void runOnUiThreadSafe(final Runnable r) {
+		final android.app.Activity a = getActivity();
+		if (a == null || a.isFinishing()) return;
+		a.runOnUiThread(() -> {
+			if (isAdded() && getActivity() != null) r.run();
+		});
+	}
+
         private FirebaseDatabase _firebase = FirebaseDatabase.getInstance();
 
         private LinearLayout linear126;
@@ -290,7 +300,7 @@ public class GroupPaymentFragmentActivity extends Fragment {
                                 linkedNodeId = com.harvana.app.group.GroupKinds.nodeId(data);
                                 groupCoin = str(data, "asset", "").trim();
                                 if (getActivity() == null) return;
-                                getActivity().runOnUiThread(() -> {
+                                runOnUiThreadSafe(() -> {
                                         if (tv_my_payment_amount != null) {
                                                 tv_my_payment_amount.setText(_formatUIBalance(contributionAmount));
                                         }
@@ -331,7 +341,7 @@ public class GroupPaymentFragmentActivity extends Fragment {
                 }
                 dayAdapter.setPaidDays(fixedDaysPaid);
                 if (tv_fixed_progress != null) {
-                        tv_fixed_progress.setText(FixedPaymentEngine.paidCount(fixedDaysPaid) + " / 31 days · month " + monthKey
+                        tv_fixed_progress.setText(FixedPaymentEngine.paidCount(fixedDaysPaid) + " / " + FixedPaymentEngine.daysInMonth(monthKey) + " days · month " + monthKey
                         + " · admin fee 1 day at close");
                 }
         }
@@ -358,12 +368,12 @@ public class GroupPaymentFragmentActivity extends Fragment {
                                 }
                                 
                                 if (getActivity() != null) {
-                                        getActivity().runOnUiThread(() -> {
+                                        runOnUiThreadSafe(() -> {
                                                 if (!linkedNodeId.isEmpty()) _embedNodeRecord(linkedNodeId);
                                                 if (dayAdapter != null) dayAdapter.setPaidDays(fixedDaysPaid);
                                                 if (tv_fixed_progress != null && groupType.toLowerCase(Locale.US).contains("fixed")) {
                                                         tv_fixed_progress.setText(FixedPaymentEngine.paidCount(fixedDaysPaid)
-                                                        + " / 31 days paid · " + monthKey);
+                                                        + " / " + FixedPaymentEngine.daysInMonth(monthKey) + " days paid · " + monthKey);
                                                 }
                                         });
                                 }
@@ -433,7 +443,7 @@ public class GroupPaymentFragmentActivity extends Fragment {
                                 _processPaymentsList(items, false);
                         }
                         @Override public void onError(String error) {
-                                if (getActivity() != null) getActivity().runOnUiThread(() -> _updatePayButtonState());
+                                if (getActivity() != null) runOnUiThreadSafe(() -> _updatePayButtonState());
                         }
                 });
         }
@@ -452,13 +462,13 @@ public class GroupPaymentFragmentActivity extends Fragment {
                 final int fPaid = paidThisRound;
 
                 if (getActivity() == null) return;
-                getActivity().runOnUiThread(() -> {
+                runOnUiThreadSafe(() -> {
                         if (tv_round_paid_count != null) {
                                 if (groupType.toLowerCase(Locale.US).contains("fixed")) {
                                         int paidDays = FixedPaymentEngine.paidCount(fixedDaysPaid);
-                                        tv_round_paid_count.setText(paidDays + " / 31 days");
+                                        tv_round_paid_count.setText(paidDays + " / " + FixedPaymentEngine.daysInMonth(monthKey) + " days");
                                         if (progress_round_paid != null) {
-                                                progress_round_paid.setProgress((int) Math.round((paidDays / 31.0) * 100));
+                                                progress_round_paid.setProgress((int) Math.round((paidDays / (double) FixedPaymentEngine.daysInMonth(monthKey)) * 100));
                                         }
                                 } else {
                                         tv_round_paid_count.setText(fPaid + " / " + totalSlots + " paid this round");
@@ -526,7 +536,7 @@ public class GroupPaymentFragmentActivity extends Fragment {
                                 private void _checkReconcileDone() {
                                         remaining[0]--;
                                         if (remaining[0] <= 0 && anyChanged[0] && getActivity() != null) {
-                                                getActivity().runOnUiThread(() -> _loadAll());
+                                                runOnUiThreadSafe(() -> _loadAll());
                                         }
                                 }
                         });
@@ -540,7 +550,7 @@ public class GroupPaymentFragmentActivity extends Fragment {
                                 @Override public void ok(org.json.JSONObject b) {
                                         double v = b.optLong("balanceRaw", 0L) / (double) com.harvana.app.husd.HusdClient.UNIT;
                                         if (getActivity() == null) return;
-                                        getActivity().runOnUiThread(() -> {
+                                        runOnUiThreadSafe(() -> {
                                                 if (tv_group_wallet_balance != null) tv_group_wallet_balance.setText(_formatUIBalance(v));
                                                 if (tv_group_wallet_ngn != null) tv_group_wallet_ngn.setVisibility(View.GONE);
                                         });
@@ -568,7 +578,7 @@ public class GroupPaymentFragmentActivity extends Fragment {
                                 toCache.put("show", harv);
                                 com.harvana.app.offline.OfflineCacheManager.save(getContext(), "wallet_balance_" + groupWalletAddress, toCache);
                                 if (getActivity() == null) return;
-                                getActivity().runOnUiThread(() -> {
+                                runOnUiThreadSafe(() -> {
                                         if (tv_group_wallet_balance != null) {
                                                 tv_group_wallet_balance.setText(_formatUIBalance(harv));
                                         }
@@ -644,7 +654,7 @@ public class GroupPaymentFragmentActivity extends Fragment {
                         }
                         @Override public void onError(String e) {
                                 if (gen != nodeLoadGen || getActivity() == null) return;
-                                getActivity().runOnUiThread(() -> {
+                                runOnUiThreadSafe(() -> {
                                         if (getContext() == null || panel_type_board == null) return;
                                         if (nodeActionHost == null) {
                                                 nodeActionHost = new LinearLayout(getContext());
@@ -753,7 +763,7 @@ public class GroupPaymentFragmentActivity extends Fragment {
         private void _paintNodeRecord(int gen, String family, Map<String, Object> group,
                         Map<String, Object> member, Map<String, Object> line, String me, boolean admin, List<Object[]> others) {
                 if (gen != nodeLoadGen || getActivity() == null) return;
-                getActivity().runOnUiThread(() -> {
+                runOnUiThreadSafe(() -> {
                         if (gen != nodeLoadGen || getContext() == null || layout_type_board == null || panel_type_board == null) return;
                         _hideLegacyPaymentChrome();
                         long now = System.currentTimeMillis();
@@ -894,7 +904,7 @@ public class GroupPaymentFragmentActivity extends Fragment {
                                 Object cur = out.get("currentLineId");
                                 final String currentId = cur == null ? "" : String.valueOf(cur);
                                 if (getActivity() == null) return;
-                                getActivity().runOnUiThread(() -> {
+                                runOnUiThreadSafe(() -> {
                                         if (gen != nodeLoadGen || getContext() == null || layout_type_board == null) return;
                                         if (layout_type_board.getChildCount() < mineEnd) return;
                                         for (int i = mineEnd - 1; i >= 0; i--) layout_type_board.removeViewAt(i);
@@ -969,7 +979,7 @@ public class GroupPaymentFragmentActivity extends Fragment {
 
         private void _showNodeActionsPending() {
                 if (getActivity() == null || panel_type_board == null) return;
-                getActivity().runOnUiThread(() -> {
+                runOnUiThreadSafe(() -> {
                         if (nodeActionHost == null) {
                                 nodeActionHost = new LinearLayout(getContext());
                                 nodeActionHost.setOrientation(LinearLayout.VERTICAL);
@@ -1178,7 +1188,7 @@ public class GroupPaymentFragmentActivity extends Fragment {
 
                                         _recordPayment(fromAddr, txHash, isFixed, payDay, (paymentDocId) -> {
                                                 if (!isAdded() || getActivity() == null) return;
-                                                getActivity().runOnUiThread(() -> {
+                                                runOnUiThreadSafe(() -> {
                                                         if (!isAdded()) return;
                                                         progress.advanceTo(3);
                                                         iHavePaidThisRound = true;
@@ -1195,7 +1205,7 @@ public class GroupPaymentFragmentActivity extends Fragment {
                                                         com.harvana.app.wallet.WalletNodeBalanceHelper.watchConfirmation(txHash, 30,
                                                         () -> {
                                                                 if (!isAdded() || getActivity() == null || getContext() == null) return;
-                                                                getActivity().runOnUiThread(() -> {
+                                                                runOnUiThreadSafe(() -> {
                                                                         if (!isAdded()) return;
                                                                         try {
                                                                                 com.harvana.app.group.PendingSpendGuard.release(getContext(), fromAddr);
@@ -1233,7 +1243,7 @@ public class GroupPaymentFragmentActivity extends Fragment {
                                                                         if (getContext() != null) com.harvana.app.group.PendingSpendGuard.release(getContext(), fromAddr);
                                                                 } catch (Throwable ignored) {}
                                                                 if (isAdded() && getActivity() != null) {
-                                                                        getActivity().runOnUiThread(() -> { if (isAdded()) _loadAll(); });
+                                                                        runOnUiThreadSafe(() -> { if (isAdded()) _loadAll(); });
                                                                 }
                                                         });
                                                 });
@@ -1245,7 +1255,7 @@ public class GroupPaymentFragmentActivity extends Fragment {
                                                 if (getContext() != null) com.harvana.app.group.PendingSpendGuard.release(getContext(), fromAddr);
                                         } catch (Throwable ignored) {}
                                         if (!isAdded() || getActivity() == null) return;
-                                        getActivity().runOnUiThread(() -> {
+                                        runOnUiThreadSafe(() -> {
                                                 if (!isAdded()) return;
                                                 progress.showError("Pay failed: " + msg);
                                                 _updatePayButtonState();

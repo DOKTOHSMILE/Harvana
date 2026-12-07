@@ -135,7 +135,7 @@ public final class GroupRepository {
             cb.onError("This loan is not a network loan.");
             return;
         }
-        String p = period == null ? "MONTHLY" : period.trim().toUpperCase();
+        String p = period == null ? "MONTHLY" : period.trim().toUpperCase(java.util.Locale.US);
         long hours = "DAILY".equals(p) ? 24L : "MONTHLY".equals(p) ? 720L : -1L;
         if (hours < 0) {
             cb.onError("The network allows a loan of 1 to 30 days. A longer period is not a protocol option.");

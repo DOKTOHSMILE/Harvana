@@ -47,7 +47,14 @@ public class EngineSnapshotTest {
     }
 
     @Test public void completedCircleOffersBondWithdrawal() {
-        assertTrue(has(CircleSnapshot.of(circle("COMPLETED", 4), m("state", "COMPLETED")), GroupAction.WITHDRAW_BOND));
+        assertTrue(has(CircleSnapshot.of(circle("COMPLETED", 4), m("state", "COMPLETED", "bondRemainingRaw", 5L)), GroupAction.WITHDRAW_BOND));
+        // What the node rejects is not offered: already withdrawn, nothing left, a defaulted member, not yet mature.
+        assertFalse(has(CircleSnapshot.of(circle("COMPLETED", 4), m("state", "WITHDRAWN", "bondRemainingRaw", 0L)), GroupAction.WITHDRAW_BOND));
+        assertFalse(has(CircleSnapshot.of(circle("COMPLETED", 4), m("state", "COMPLETED", "bondRemainingRaw", 0L)), GroupAction.WITHDRAW_BOND));
+        assertFalse(has(CircleSnapshot.of(circle("COMPLETED", 4), m("state", "DEFAULTED_POST_PAYOUT", "bondRemainingRaw", 5L)), GroupAction.WITHDRAW_BOND));
+        java.util.Map<String, Object> notYet = circle("COMPLETED", 4);
+        notYet.put("bondReleaseEligibleTimestamp", System.currentTimeMillis() + 3_600_000L);
+        assertFalse(has(CircleSnapshot.of(notYet, m("state", "COMPLETED", "bondRemainingRaw", 5L)), GroupAction.WITHDRAW_BOND));
         // A cancelled circle whose refund never arrived: the member can ask for the bond again.
         assertTrue(has(CircleSnapshot.of(circle("ABORTED", 0), m("state", "ACTIVE", "bondRemainingRaw", 5L)), GroupAction.WITHDRAW_BOND));
         assertFalse(has(CircleSnapshot.of(circle("ABORTED", 0), m("state", "ABORTED", "bondRemainingRaw", 0L)), GroupAction.WITHDRAW_BOND));

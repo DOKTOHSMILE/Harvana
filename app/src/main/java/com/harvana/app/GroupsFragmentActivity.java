@@ -61,6 +61,16 @@ import java.util.regex.*;
 import org.json.*;
 
 public class GroupsFragmentActivity extends Fragment {
+
+	/** Runs on the UI thread only while this screen is still attached. The old getActivity().runOnUiThread(...) crashed
+	 *  (null activity / null context) when a network answer came back after the member had left the tab. */
+	private void runOnUiThreadSafe(final Runnable r) {
+		final android.app.Activity a = getActivity();
+		if (a == null || a.isFinishing()) return;
+		a.runOnUiThread(() -> {
+			if (isAdded() && getActivity() != null) r.run();
+		});
+	}
 	
 	
 	private String uid = "";
@@ -266,7 +276,7 @@ public class GroupsFragmentActivity extends Fragment {
 			people.addAll(add);
 			if (--pending[0] != 0 || gen != memberCountGen || getActivity() == null) return;
 			final int n = people.size();
-			getActivity().runOnUiThread(() -> { if (tv_stat_total_members != null && gen == memberCountGen) tv_stat_total_members.setText(String.valueOf(n)); });
+			runOnUiThreadSafe(() -> { if (tv_stat_total_members != null && gen == memberCountGen) tv_stat_total_members.setText(String.valueOf(n)); });
 		}
 	}
 	
@@ -284,7 +294,7 @@ public class GroupsFragmentActivity extends Fragment {
 				String t = Double.isNaN(usd) ? p.savedInGroupCoins() : com.harvana.app.wallet.FxRates.money(ctx, usd);
 				if (getActivity() == null) return;
 				final int act = p.groupCount();
-				getActivity().runOnUiThread(() -> { savedText = t == null ? "" : t; nodeActive = act; _paintStats(); });
+				runOnUiThreadSafe(() -> { savedText = t == null ? "" : t; nodeActive = act; _paintStats(); });
 			})));
 	}
 	
@@ -365,7 +375,7 @@ public class GroupsFragmentActivity extends Fragment {
 								}
 								final String open = docId;
 								if (getActivity() == null) return;
-								getActivity().runOnUiThread(() -> {
+								runOnUiThreadSafe(() -> {
 									if (open.isEmpty()) { Toast.makeText(getContext(), "That group has no page in the app yet.", Toast.LENGTH_LONG).show(); return; }
 									Intent it = new Intent(getContext(), GroupDetailsActivity.class);
 									it.putExtra("groupId", open);
@@ -373,7 +383,7 @@ public class GroupsFragmentActivity extends Fragment {
 								});
 							}
 							@Override public void onError(String error) {
-								if (getActivity() != null) getActivity().runOnUiThread(() ->
+								if (getActivity() != null) runOnUiThreadSafe(() ->
 									Toast.makeText(getContext(), "Couldn't look that group up. Try again.", Toast.LENGTH_LONG).show());
 							}
 						});
@@ -484,7 +494,7 @@ public class GroupsFragmentActivity extends Fragment {
 				groupIds.addAll(com.harvana.app.firestore.UserProfileManager.groupIds(data.get("groups")));
 				if (groupIds.isEmpty()) {
 					if (getActivity() == null) return;
-					getActivity().runOnUiThread(() -> {
+					runOnUiThreadSafe(() -> {
 						myGroups.clear();
 						loaded = true;
 						_showGroups();
@@ -500,7 +510,7 @@ public class GroupsFragmentActivity extends Fragment {
 				// 404 = no profile doc / no groups field yet — treat as empty, not an error
 				if (error != null && com.harvana.app.utils.ErrorText.is(error, "404")) {
 					if (getActivity() == null) return;
-					getActivity().runOnUiThread(() -> {
+					runOnUiThreadSafe(() -> {
 						myGroups.clear();
 						loaded = true;
 						_showGroups();
@@ -516,7 +526,7 @@ public class GroupsFragmentActivity extends Fragment {
 					return;
 				}
 				if (getActivity() == null) return;
-				getActivity().runOnUiThread(() ->
+				runOnUiThreadSafe(() ->
 				SketchwareUtil.showMessage(getContext(), "Failed to load your groups: " + error));
 			}
 		});
@@ -586,7 +596,7 @@ public class GroupsFragmentActivity extends Fragment {
 						if (!gotAnyFreshData && hadConnectivityFailure[0]) {
 							return;
 						}
-						getActivity().runOnUiThread(() -> {
+						runOnUiThreadSafe(() -> {
 							myGroups.clear();
 							for (HashMap<String, Object> row : resultsByIndex) {
 								if (row != null) myGroups.add(row);
@@ -599,7 +609,7 @@ public class GroupsFragmentActivity extends Fragment {
 							// Groups the network no longer has are removed here, carefully and in the background (see StaleGroupSweeper).
 							com.harvana.app.group.StaleGroupSweeper.sweep(getContext(), uid, new ArrayList<>(myGroups), cleared -> {
 								if (getActivity() == null) return;
-								getActivity().runOnUiThread(() -> {
+								runOnUiThreadSafe(() -> {
 									for (java.util.Iterator<HashMap<String, Object>> it = myGroups.iterator(); it.hasNext(); ) { if (cleared.contains(String.valueOf(it.next().get("groupId")))) it.remove(); }
 									_showGroups();
 									com.harvana.app.offline.OfflineCacheManager.saveList(getContext(), "my_groups_" + uid, myGroups);

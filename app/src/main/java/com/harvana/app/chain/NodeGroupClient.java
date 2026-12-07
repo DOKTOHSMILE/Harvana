@@ -50,11 +50,9 @@ import java.nio.charset.StandardCharsets;
  *               /accum/claim, /accum/pack, /accum/approve-pack,
  *               /accum/wallet-recovery</li>
  *   <li>Fixed:  /fixed/create-group, /fixed/deposit,
- *               /fixed/request-disbursement, /fixed/disbursement-vote,
- *               /fixed/request-milestone, /fixed/milestone-vote,
- *               /fixed/request-grant, /fixed/grant-vote, /fixed/close,
- *               /fixed/new-goal, /fixed/dissolve-vote</li>
- *   <li>GenLoan: /genloan/request, /genloan/repay, /genloan/guardian-signature</li>
+ *               /fixed/request-disbursement, /fixed/request-milestone,
+ *               /fixed/request-grant, /fixed/close, /fixed/new-goal</li>
+ *   <li>GenLoan: /genloan/request, /genloan/repay, /genloan/stage-guardian-signature</li>
  *   <li>Staking: /staking/delegate, /staking/undelegate, /staking/claim</li>
  *   <li>Identity: /identity/link, /identity/resolve, /identity/recover</li>
  * </ul>
@@ -236,17 +234,6 @@ public final class NodeGroupClient {
                 cb);
     }
 
-    /** Fixed disbursement vote. Canonical: {@code HARVANA_FIXED_DISBURSEMENT_VOTE_V1:groupId:requestId:voter:voteYes:nonce}. */
-    public static void fixedDisbursementVote(android.content.Context ctx, String voterAddress,
-                                             String groupId, String requestId, boolean voteYes,
-                                             SignCallback cb) {
-        _signed(ctx, voterAddress, fields -> GroupCanonical.fromFields("fixedDisbursementVote", fields),
-                new Object[]{groupId, requestId, voterAddress, voteYes, 0L},
-                "/api/v1/fixed/disbursement-vote",
-                _json(voterAddress, null, null, null, groupId, 0L, null, 0L, null, 0L, null, null, null, null, null),
-                cb);
-    }
-
     /** Fixed request milestone. Canonical: {@code HARVANA_FIXED_REQUEST_MILESTONE_V1:groupId:requester:amount:description:nonce}. */
     public static void fixedRequestMilestone(android.content.Context ctx, String requesterAddress,
                                               String groupId, long milestoneAmountRaw,
@@ -258,17 +245,6 @@ public final class NodeGroupClient {
                 cb);
     }
 
-    /** Fixed milestone vote. Canonical: {@code HARVANA_FIXED_MILESTONE_VOTE_V1:groupId:milestoneId:voter:voteYes:nonce}. */
-    public static void fixedMilestoneVote(android.content.Context ctx, String voterAddress,
-                                         String groupId, String milestoneId, boolean voteYes,
-                                         SignCallback cb) {
-        _signed(ctx, voterAddress, fields -> GroupCanonical.fromFields("fixedMilestoneVote", fields),
-                new Object[]{groupId, milestoneId, voterAddress, voteYes, 0L},
-                "/api/v1/fixed/milestone-vote",
-                _json(voterAddress, null, null, null, groupId, 0L, null, 0L, null, 0L, null, null, null, null, null),
-                cb);
-    }
-
     /** Fixed request grant (emergency). Canonical: {@code HARVANA_FIXED_REQUEST_GRANT_V1:groupId:requester:amount:reason:nonce}. */
     public static void fixedRequestGrant(android.content.Context ctx, String requesterAddress,
                                          String groupId, long amountRaw, String reasonDescription,
@@ -277,16 +253,6 @@ public final class NodeGroupClient {
                 new Object[]{groupId, requesterAddress, amountRaw, reasonDescription, 0L},
                 "/api/v1/fixed/request-grant",
                 _json(requesterAddress, null, null, null, groupId, 0L, null, 0L, null, 0L, null, amountRaw, null, null, reasonDescription),
-                cb);
-    }
-
-    /** Fixed grant vote. Canonical: {@code HARVANA_FIXED_GRANT_VOTE_V1:groupId:grantId:voter:voteYes:nonce}. */
-    public static void fixedGrantVote(android.content.Context ctx, String voterAddress,
-                                     String groupId, String grantId, boolean voteYes, SignCallback cb) {
-        _signed(ctx, voterAddress, fields -> GroupCanonical.fromFields("fixedGrantVote", fields),
-                new Object[]{groupId, grantId, voterAddress, voteYes, 0L},
-                "/api/v1/fixed/grant-vote",
-                _json(voterAddress, null, null, null, groupId, 0L, null, 0L, null, 0L, null, null, null, null, null),
                 cb);
     }
 
@@ -311,17 +277,6 @@ public final class NodeGroupClient {
                 cb);
     }
 
-    /** Fixed dissolve vote. Canonical: {@code HARVANA_FIXED_DISSOLVE_V1:action:groupId:address:voteYes:nonce}. */
-    public static void fixedDissolveVote(android.content.Context ctx, String voterAddress,
-                                         String action, String groupId, boolean voteYes,
-                                         SignCallback cb) {
-        _signed(ctx, voterAddress, fields -> GroupCanonical.fromFields("fixedDissolve", fields),
-                new Object[]{action, groupId, voterAddress, voteYes, 0L},
-                "/api/v1/fixed/dissolve-vote",
-                _json(voterAddress, null, null, null, groupId, 0L, null, 0L, null, 0L, null, null, null, null, null),
-                cb);
-    }
-
     // ════════════════════════════════════════════════════════════════════════
     //  GenLoan  (borrow / repay / guardian signature)
     // ════════════════════════════════════════════════════════════════════════
@@ -343,7 +298,7 @@ public final class NodeGroupClient {
         _signed(ctx, borrowerAddress, fields -> GroupCanonical.fromFields("genLoanRepay", fields),
                 new Object[]{groupId, loanId, borrowerAddress, amountRaw, 0L},
                 "/api/v1/genloan/repay",
-                _json(borrowerAddress, null, null, null, groupId, amountRaw, null, 0L, null, 0L, null, null, null, null, null),
+                _genLoanBody(groupId, loanId, "borrowerAddress", borrowerAddress, amountRaw),
                 cb);
     }
 
@@ -357,8 +312,8 @@ public final class NodeGroupClient {
                                                 String groupId, String loanId, SignCallback cb) {
         _signedNoNonce(ctx, guardianAddress, fields -> GroupCanonical.fromFields("genLoanGuardianSignature", fields),
                 new Object[]{groupId, loanId},
-                "/api/v1/genloan/guardian-signature",
-                _json(guardianAddress, null, null, null, groupId, 0L, null, 0L, null, 0L, null, null, null, null, null),
+                "/api/v1/genloan/stage-guardian-signature",
+                _genLoanBody(groupId, loanId, null, null, null),
                 cb);
     }
 
@@ -443,8 +398,14 @@ public final class NodeGroupClient {
                 java.util.Arrays.fill(seed, (byte) 0);
             }
             String sigB64 = android.util.Base64.encodeToString(sig, android.util.Base64.NO_WRAP);
-            body.put("signature", sigB64);
-            body.put("publicKey", pubB64);
+            if (path.endsWith("/stage-guardian-signature")) {
+                // GenLoanGuardianSignatureRequest names its fields guardianPublicKey / guardianSignature.
+                body.put("guardianSignature", sigB64);
+                body.put("guardianPublicKey", pubB64);
+            } else {
+                body.put("signature", sigB64);
+                body.put("publicKey", pubB64);
+            }
             if (putNonce) body.put("nonce", nonce);
             com.harvana.app.sync.HarvanaNodeClient.nodePost(path, body.toString(),
                     new com.harvana.app.sync.HarvanaNodeClient.JsonCallback() {
@@ -454,6 +415,19 @@ public final class NodeGroupClient {
         } catch (Exception e) {
             _postOnMain(cb, "Sign failed: " + e.getMessage());
         }
+    }
+
+    /** Body for the GenLoan endpoints, field for field as the node's GenLoan*Request models read it. */
+    private static org.json.JSONObject _genLoanBody(String groupId, String loanId, String addressField,
+                                                    String address, Long amountRaw) {
+        org.json.JSONObject j = new org.json.JSONObject();
+        try {
+            j.put("groupId", groupId);
+            j.put("loanId", loanId);
+            if (addressField != null && address != null) j.put(addressField, address);
+            if (amountRaw != null) j.put("amountRaw", amountRaw);
+        } catch (Exception e) { /* never happens for JSONObject.put on a fresh object */ }
+        return j;
     }
 
     /** Functional interface that builds the canonical message from the fields array. */

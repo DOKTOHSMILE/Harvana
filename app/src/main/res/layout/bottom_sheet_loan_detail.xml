@@ -299,9 +299,7 @@
 					</LinearLayout>
 				</LinearLayout>
 			</com.google.android.material.card.MaterialCardView>
-			<!-- Action buttons. Visibility is wired in LoanDetailSheet based on
-			     the current user's role (borrower / guardian / neither) and the
-			     loan's on-chain vs. legacy status. -->
+			<!-- Action buttons. Visibility is set in GroupLoansFragmentActivity._showLoanDetailSheet. -->
 			<LinearLayout
 				android:id="@+id/row_loan_detail_actions"
 				android:layout_width="match_parent"

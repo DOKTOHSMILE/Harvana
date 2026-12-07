@@ -50,10 +50,8 @@ import java.nio.charset.StandardCharsets;
  *               /accum/claim, /accum/pack, /accum/approve-pack,
  *               /accum/wallet-recovery</li>
  *   <li>Fixed:  /fixed/create-group, /fixed/deposit,
- *               /fixed/request-disbursement, /fixed/disbursement-vote,
- *               /fixed/request-milestone, /fixed/milestone-vote,
- *               /fixed/request-grant, /fixed/grant-vote, /fixed/close,
- *               /fixed/new-goal, /fixed/dissolve-vote</li>
+ *               /fixed/request-disbursement, /fixed/request-milestone,
+ *               /fixed/request-grant, /fixed/close, /fixed/new-goal</li>
  *   <li>GenLoan: /genloan/request, /genloan/repay, /genloan/stage-guardian-signature</li>
  *   <li>Staking: /staking/delegate, /staking/undelegate, /staking/claim</li>
  *   <li>Identity: /identity/link, /identity/resolve, /identity/recover</li>
@@ -236,17 +234,6 @@ public final class NodeGroupClient {
                 cb);
     }
 
-    /** Fixed disbursement vote. Canonical: {@code HARVANA_FIXED_DISBURSEMENT_VOTE_V1:groupId:requestId:voter:voteYes:nonce}. */
-    public static void fixedDisbursementVote(android.content.Context ctx, String voterAddress,
-                                             String groupId, String requestId, boolean voteYes,
-                                             SignCallback cb) {
-        _signed(ctx, voterAddress, fields -> GroupCanonical.fromFields("fixedDisbursementVote", fields),
-                new Object[]{groupId, requestId, voterAddress, voteYes, 0L},
-                "/api/v1/fixed/disbursement-vote",
-                _json(voterAddress, null, null, null, groupId, 0L, null, 0L, null, 0L, null, null, null, null, null),
-                cb);
-    }
-
     /** Fixed request milestone. Canonical: {@code HARVANA_FIXED_REQUEST_MILESTONE_V1:groupId:requester:amount:description:nonce}. */
     public static void fixedRequestMilestone(android.content.Context ctx, String requesterAddress,
                                               String groupId, long milestoneAmountRaw,
@@ -258,17 +245,6 @@ public final class NodeGroupClient {
                 cb);
     }
 
-    /** Fixed milestone vote. Canonical: {@code HARVANA_FIXED_MILESTONE_VOTE_V1:groupId:milestoneId:voter:voteYes:nonce}. */
-    public static void fixedMilestoneVote(android.content.Context ctx, String voterAddress,
-                                         String groupId, String milestoneId, boolean voteYes,
-                                         SignCallback cb) {
-        _signed(ctx, voterAddress, fields -> GroupCanonical.fromFields("fixedMilestoneVote", fields),
-                new Object[]{groupId, milestoneId, voterAddress, voteYes, 0L},
-                "/api/v1/fixed/milestone-vote",
-                _json(voterAddress, null, null, null, groupId, 0L, null, 0L, null, 0L, null, null, null, null, null),
-                cb);
-    }
-
     /** Fixed request grant (emergency). Canonical: {@code HARVANA_FIXED_REQUEST_GRANT_V1:groupId:requester:amount:reason:nonce}. */
     public static void fixedRequestGrant(android.content.Context ctx, String requesterAddress,
                                          String groupId, long amountRaw, String reasonDescription,
@@ -277,16 +253,6 @@ public final class NodeGroupClient {
                 new Object[]{groupId, requesterAddress, amountRaw, reasonDescription, 0L},
                 "/api/v1/fixed/request-grant",
                 _json(requesterAddress, null, null, null, groupId, 0L, null, 0L, null, 0L, null, amountRaw, null, null, reasonDescription),
-                cb);
-    }
-
-    /** Fixed grant vote. Canonical: {@code HARVANA_FIXED_GRANT_VOTE_V1:groupId:grantId:voter:voteYes:nonce}. */
-    public static void fixedGrantVote(android.content.Context ctx, String voterAddress,
-                                     String groupId, String grantId, boolean voteYes, SignCallback cb) {
-        _signed(ctx, voterAddress, fields -> GroupCanonical.fromFields("fixedGrantVote", fields),
-                new Object[]{groupId, grantId, voterAddress, voteYes, 0L},
-                "/api/v1/fixed/grant-vote",
-                _json(voterAddress, null, null, null, groupId, 0L, null, 0L, null, 0L, null, null, null, null, null),
                 cb);
     }
 
@@ -308,17 +274,6 @@ public final class NodeGroupClient {
                 new Object[]{groupId, adminAddress, targetGoalAmountRaw, goalName, 0L},
                 "/api/v1/fixed/new-goal",
                 _json(adminAddress, null, null, null, groupId, targetGoalAmountRaw, null, 0L, null, 0L, null, null, null, goalName, null),
-                cb);
-    }
-
-    /** Fixed dissolve vote. Canonical: {@code HARVANA_FIXED_DISSOLVE_V1:action:groupId:address:voteYes:nonce}. */
-    public static void fixedDissolveVote(android.content.Context ctx, String voterAddress,
-                                         String action, String groupId, boolean voteYes,
-                                         SignCallback cb) {
-        _signed(ctx, voterAddress, fields -> GroupCanonical.fromFields("fixedDissolve", fields),
-                new Object[]{action, groupId, voterAddress, voteYes, 0L},
-                "/api/v1/fixed/dissolve-vote",
-                _json(voterAddress, null, null, null, groupId, 0L, null, 0L, null, 0L, null, null, null, null, null),
                 cb);
     }
 
